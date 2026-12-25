@@ -5,7 +5,7 @@ components:
 
   - id: main
 
-    label: Start / Stop (Needs Remote Start)
+    label: Start (Remote Button Needed) / Stop
 
     capabilities:
 
