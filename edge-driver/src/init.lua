@@ -1,12 +1,6 @@
 
 local capabilities = require "st.capabilities"
 
-local mins_cap = capabilities["yellowdrum27443.minutesRemaining"]
-
-local det_cap = capabilities["yellowdrum27443.detergentLoads"]
-local status_cap = capabilities["yellowdrum27443.cycleStatus"]
-local fsp_cap = capabilities["yellowdrum27443.freezerSetpoint"]
-
 local Driver = require "st.driver"
 
 local cosock = require "cosock"
@@ -18,6 +12,16 @@ local socket = cosock.socket
 local ltn12 = require "ltn12"
 
 local json = require "st.json"
+
+
+
+local mins_cap = capabilities["yellowdrum27443.minutesRemaining"]
+
+local det_cap = capabilities["yellowdrum27443.detergentLoads"]
+
+local fsp_cap = capabilities["yellowdrum27443.freezerSetpoint"]
+
+local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 
 
 
@@ -130,7 +134,6 @@ local function send_get(path, device)
 end
 
 
-
 local function poll_device(device)
 
   local dtype = device.device_network_id:gsub("ge%-", "")
@@ -149,7 +152,11 @@ local function poll_device(device)
 
       if dtype == "fridge" then
 
-        device:emit_event(data.sabbath_mode and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+        if device.profile.components.sabbath then
+
+          device:emit_component_event(device.profile.components.sabbath, data.sabbath_mode and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+
+        end
 
         local open = (data.door and tostring(data.door):lower():find("open") ~= nil)
 
@@ -179,11 +186,9 @@ local function poll_device(device)
 
           end
 
-          if data.freezer_set ~= nil then
+          local fset = tonumber(data.freezer_set) or 0
 
-            device:emit_component_event(device.profile.components.freezer, fsp_cap.setpoint({ value = tonumber(data.freezer_set), unit = "F" }))
-
-          end
+          device:emit_component_event(device.profile.components.freezer, fsp_cap.setpoint({ value = fset, unit = "F" }))
 
         end
 
@@ -213,11 +218,11 @@ local function poll_device(device)
 
         local mins_val = (running and sec > 0) and math.ceil(sec / 60) or 999
 
-        if device.profile.components.main then
+        device:emit_event(mins_cap.minutes({ value = mins_val, unit = "min" }))
 
-          device:emit_event(mins_cap.minutes({ value = mins_val, unit = "min" }))
+        local c_stat = data.end_of_cycle and "Finished" or (running and "Running" or (paused and "Paused" or "Idle"))
 
-        end
+        device:emit_event(status_cap.status(c_stat))
 
         local cycle_label = tostring(data.cycle or "None")
 
@@ -226,16 +231,6 @@ local function poll_device(device)
           cycle_label = cycle_label .. " (" .. data.sub_cycle .. ")"
 
         end
-
-        if dtype == "washer" and data.loads_left and tonumber(data.loads_left) >= 0 then
-
-          device:emit_event(det_cap.loads({ value = tonumber(data.loads_left), unit = "loads" }))
-
-        end
-
-        local c_stat = data.end_of_cycle and "Finished" or (running and "Running" or (paused and "Paused" or "Idle"))
-
-        device:emit_event(status_cap.status(c_stat))
 
         local status_label = data.end_of_cycle and "Finished" or (cycle_label .. " (" .. st .. ")")
 
@@ -247,20 +242,11 @@ local function poll_device(device)
 
         end
 
-
         if dtype == "washer" then
 
-          local m_state = running and "run" or (paused and "pause" or "stop")
+          if data.loads_left and tonumber(data.loads_left) >= 0 then
 
-          
-
-          local job = data.end_of_cycle and "finished" or (running and "wash" or "none")
-
-          
-
-          if data.completion_time then
-
-            
+            device:emit_event(det_cap.loads({ value = tonumber(data.loads_left), unit = "loads" }))
 
           end
 
@@ -271,22 +257,6 @@ local function poll_device(device)
           if device.profile.components.tumblecare then
 
             device:emit_component_event(device.profile.components.tumblecare, data.tumblecare and capabilities.switch.switch.on() or capabilities.switch.switch.off())
-
-          end
-
-        else
-
-          local m_state = running and "run" or (paused and "pause" or "stop")
-
-          
-
-          local job = data.end_of_cycle and "finished" or (running and "drying" or "none")
-
-          
-
-          if data.completion_time then
-
-            
 
           end
 
@@ -326,7 +296,7 @@ local function poll_device(device)
 
         end
 
-      en      end
+      end
 
     end
 
@@ -347,7 +317,6 @@ local function poll_device(device)
 end
 
 
-
 local function handle_switch(driver, device, command)
 
   local dtype = device.device_network_id:gsub("ge%-", "")
@@ -357,8 +326,6 @@ local function handle_switch(driver, device, command)
   local state = command.command
 
   local path = nil
-
-
 
   if dtype == "fridge" then
 
@@ -378,13 +345,11 @@ local function handle_switch(driver, device, command)
 
     else path = "/dryer/" .. comp .. "/" .. state end
 
-  elseif dtype == "oven" then
+  elseif dtype == "oven" and comp == "sabbath" then
 
     path = "/oven/sabbath/" .. state
 
   end
-
-
 
   if path then
 
@@ -428,17 +393,11 @@ local function handle_setpoint(driver, device, command)
 
   local deg = math.floor(tonumber(command.args.setpoint) + 0.5)
 
-  local zone = (comp == "freezer") and "freezer" or "fridge"
-
-  local code = send_get("/fridge/temp/" .. zone .. "/" .. tostring(deg), device)
+  local code = send_get("/fridge/temp/fridge/" .. tostring(deg), device)
 
   if code == 200 then
 
-    local ev = capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = deg, unit = "F" })
-
-    if comp == "main" then device:emit_event(ev)
-
-    else device:emit_component_event(device.profile.components[comp], ev) end
+    device:emit_event(capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = deg, unit = "F" }))
 
   end
 
@@ -448,7 +407,9 @@ end
 
 local function discovery_handler(driver, opts, should_continue)
 
-  local code, body = discover_pi_base(); send_get("/devices", nil)
+  discover_pi_base()
+
+  local code, body = send_get("/devices", nil)
 
   if code == 200 and body and body ~= "" then
 
@@ -504,11 +465,7 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
   discovery = discovery_handler,
 
-  lifecycle_handlers = {
-
-    init = device_init,
-
-  },
+  lifecycle_handlers = { init = device_init },
 
   capability_handlers = {
 
