@@ -43,7 +43,7 @@ components:
 
         version: 1
 
-      - id: thermostatCoolingSetpoint
+      - id: yellowdrum27443.freezerSetpoint
 
         version: 1
 

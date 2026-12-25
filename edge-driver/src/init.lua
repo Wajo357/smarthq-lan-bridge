@@ -4,6 +4,7 @@ local capabilities = require "st.capabilities"
 local mins_cap = capabilities["yellowdrum27443.minutesRemaining"]
 
 local det_cap = capabilities["yellowdrum27443.detergentLoads"]
+local fsp_cap = capabilities["yellowdrum27443.freezerSetpoint"]
 
 local Driver = require "st.driver"
 
@@ -179,7 +180,7 @@ local function poll_device(device)
 
           if data.freezer_set ~= nil then
 
-            device:emit_component_event(device.profile.components.freezer, capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = tonumber(data.freezer_set), unit = "F" }))
+            device:emit_component_event(device.profile.components.freezer, fsp_cap.setpoint({ value = tonumber(data.freezer_set), unit = "F" }))
 
           end
 
@@ -400,6 +401,22 @@ end
 
 
 
+local function handle_freezer_setpoint(driver, device, command)
+
+  local deg = math.floor(tonumber(command.args.setpoint) + 0.5)
+
+  local code = send_get("/fridge/temp/freezer/" .. tostring(deg), device)
+
+  if code == 200 then
+
+    device:emit_component_event(device.profile.components.freezer, fsp_cap.setpoint({ value = deg, unit = "F" }))
+
+  end
+
+end
+
+
+
 local function handle_setpoint(driver, device, command)
 
   local comp = command.component or "main"
@@ -495,6 +512,12 @@ local ge_driver = Driver("ge-smarthq-lan", {
       [capabilities.switch.commands.on.NAME] = handle_switch,
 
       [capabilities.switch.commands.off.NAME] = handle_switch,
+
+    },
+
+    [fsp_cap.ID] = {
+
+      [fsp_cap.commands.setFreezerSetpoint.NAME] = handle_freezer_setpoint,
 
     },
 
