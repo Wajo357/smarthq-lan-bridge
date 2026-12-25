@@ -5,7 +5,7 @@ components:
 
   - id: main
 
-    label: Start (Remote Button Needed) / Stop
+    label: Dryer
 
     capabilities:
 
