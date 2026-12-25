@@ -19,7 +19,8 @@ local mins_cap = capabilities["yellowdrum27443.minutesRemaining"]
 
 local det_cap = capabilities["yellowdrum27443.detergentLoads"]
 
-local fsp_cap = capabilities["yellowdrum27443.freezerSetpoint"]
+local fsp_cap = capabilities["yellowdrum27443.freezerTarget"]
+local cname_cap = capabilities["yellowdrum27443.cycleName"]
 
 local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 
@@ -189,7 +190,7 @@ local function poll_device(device)
 
           local fset = tonumber(data.freezer_set) or 0
 
-          device:emit_component_event(device.profile.components.freezer, fsp_cap.setpoint({ value = fset, unit = "F" }))
+          device:emit_component_event(device.profile.components.freezer, fsp_cap.target({ value = fset, unit = "°F" }))
 
         end
 
@@ -237,9 +238,7 @@ local function poll_device(device)
 
         if device.profile.components.cycleinfo then
 
-          device:emit_component_event(device.profile.components.cycleinfo, capabilities.mode.supportedModes({status_label}))
-
-          device:emit_component_event(device.profile.components.cycleinfo, capabilities.mode.mode(status_label))
+          device:emit_component_event(device.profile.components.cycleinfo, cname_cap.cycleName(cycle_label))
 
         end
 
@@ -388,14 +387,14 @@ end
 
 local function handle_freezer_setpoint(driver, device, command)
 
-  local raw_deg = command.args.setpoint or command.args[1] or 0
+  local raw_deg = command.args.target or command.args[1] or 0
   local deg = math.floor(tonumber(raw_deg) + 0.5)
 
   local code = send_get("/fridge/temp/freezer/" .. tostring(deg), device)
 
   if code == 200 then
 
-    device:emit_component_event(device.profile.components.freezer, fsp_cap.setpoint({ value = deg, unit = "F" }))
+    device:emit_component_event(device.profile.components.freezer, fsp_cap.target({ value = deg, unit = "°F" }))
 
   end
 
@@ -407,7 +406,7 @@ local function handle_setpoint(driver, device, command)
 
   local comp = command.component or "main"
 
-  local deg = math.floor(tonumber(command.args.setpoint) + 0.5)
+  local deg = math.floor(tonumber(command.args.target) + 0.5)
 
   local code = send_get("/fridge/temp/fridge/" .. tostring(deg), device)
 
@@ -495,7 +494,7 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
     [fsp_cap.ID] = {
 
-      [fsp_cap.commands.setFreezerSetpoint.NAME] = handle_freezer_setpoint,
+      [fsp_cap.commands.setFreezerTarget.NAME] = handle_freezer_setpoint,
 
     },
 
