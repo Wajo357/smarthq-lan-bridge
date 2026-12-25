@@ -1,94 +1,47 @@
-
 name: ge-oven
-
 components:
-
   - id: main
-
     label: Upper Cavity
-
     capabilities:
-
       - id: temperatureMeasurement
-
         version: 1
-
       - id: mode
-
         version: 1
-
       - id: refresh
-
         version: 1
-
     categories:
-
       - name: Oven
-
   - id: lower
-
     label: Lower Cavity
-
     capabilities:
-
       - id: temperatureMeasurement
-
         version: 1
-
       - id: mode
-
         version: 1
-
   - id: probe
-
     label: Meat Probe
-
     capabilities:
-
       - id: temperatureMeasurement
-
         version: 1
-
   - id: sabbath
-
     label: Sabbath Mode
-
     capabilities:
-
       - id: switch
-
         version: 1
-
 preferences:
-
   - name: piIpOverride
-
     title: Bridge IP Override (Optional)
-
     description: Leave blank for automatic discovery, or enter Pi IP
-
     required: false
-
     preferenceType: string
-
     definition:
-
       stringType: text
-
       default: ""
-
   - name: bridgeToken
-
     title: Bridge Token (Optional)
-
     description: Only needed if BRIDGE_TOKEN is set on the bridge
-
     required: false
-
     preferenceType: string
-
     definition:
-
       stringType: text
-
       default: ""

@@ -1,13 +1,6 @@
-
 name: 'Unofficial LAN Bridge for GE SmartHQ'
-
 packageKey: 'ge-smarthq-lan-bridge'
-
 description: 'Unofficial community LAN Edge driver for compatible SmartHQ appliances (Fridge, Washer, Dryer, Oven). Not affiliated with or endorsed by GE Appliances or Samsung.'
-
 permissions:
-
   lan: {}
-
   discovery: {}
-

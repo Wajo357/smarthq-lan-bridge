@@ -1,121 +1,60 @@
-
 name: ge-fridge-v2
-
 components:
-
   - id: main
-
     label: Refrigerator
-
     capabilities:
-
       - id: temperatureMeasurement
-
         version: 1
-
       - id: thermostatCoolingSetpoint
-
         version: 1
-
       - id: contactSensor
-
         version: 1
-
       - id: filterStatus
-
         version: 1
-
       - id: refresh
-
         version: 1
-
     categories:
-
       - name: Refrigerator
-
   - id: freezer
-
     label: Freezer
-
     capabilities:
-
       - id: temperatureMeasurement
-
         version: 1
-
       - id: yellowdrum27443.freezerTarget
-
         version: 1
-
   - id: turbocool
-
     label: Turbo Cool
-
     capabilities:
-
       - id: switch
-
         version: 1
-
   - id: turbofreeze
-
     label: Turbo Freeze
-
     capabilities:
-
       - id: switch
-
         version: 1
-
   - id: iceboost
-
     label: Ice Boost
-
     capabilities:
-
       - id: switch
-
         version: 1
-
   - id: icemaker
-
     label: Freezer Ice Maker
-
     capabilities:
-
       - id: switch
-
         version: 1
-
   - id: sabbath
-
     label: Sabbath Mode
-
     capabilities:
-
       - id: switch
-
         version: 1
-
     categories:
-
       - name: Switch
-
 preferences:
-
   - name: piIpOverride
-
     title: Bridge IP Override (Optional)
-
     description: Leave blank for automatic discovery, or enter Pi IP
-
     required: false
-
     preferenceType: string
-
     definition:
-
       stringType: text
-
       default: ""
-
