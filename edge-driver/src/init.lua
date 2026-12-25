@@ -1,4 +1,3 @@
-
 local capabilities = require "st.capabilities"
 
 local Driver = require "st.driver"
@@ -13,8 +12,6 @@ local ltn12 = require "ltn12"
 
 local json = require "st.json"
 
-
-
 local mins_cap = capabilities["yellowdrum27443.minutesRemaining"]
 
 local det_cap = capabilities["yellowdrum27443.detergentLoads"]
@@ -24,11 +21,7 @@ local cname_cap = capabilities["yellowdrum27443.cycleName"]
 
 local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 
-
-
 local discovered_base = nil
-
-
 
 local function discover_pi_base()
 
@@ -58,11 +51,7 @@ local function discover_pi_base()
 
     local data = udp:receive()
 
-    if data and not data:find("GESmartHQBridge", 1, true) then
-
-      -- Some devices answer every search, so skip replies that aren't from the bridge.
-
-    elseif data then
+    if data and data:find("GESmartHQBridge") then
 
       local loc = data:match("[Ll][Oo][Cc][Aa][Tt][Ii][Oo][Nn]:%s*(http://[^%s]+)")
 
@@ -88,8 +77,6 @@ local function discover_pi_base()
 
 end
 
-
-
 local function get_base_url(device)
 
   if device and device.preferences and device.preferences.piIpOverride and device.preferences.piIpOverride ~= "" then
@@ -107,8 +94,6 @@ local function get_base_url(device)
   return discovered_base
 
 end
-
-
 
 local function send_request(method, path, device)
 
@@ -153,7 +138,6 @@ local function send_request(method, path, device)
   return code, table.concat(resp_body)
 
 end
-
 
 local function poll_device(device)
 
@@ -352,8 +336,7 @@ local function poll_device(device)
 
 end
 
-
-local function handle_switch(driver, device, command)
+local function handle_switch(_driver, device, command)
 
   local dtype = device.device_network_id:gsub("ge%-", "")
 
@@ -411,9 +394,7 @@ local function handle_switch(driver, device, command)
 
 end
 
-
-
-local function handle_freezer_setpoint(driver, device, command)
+local function handle_freezer_setpoint(_driver, device, command)
 
   local raw_deg = command.args.target or command.args[1] or 0
   local deg = math.floor(tonumber(raw_deg) + 0.5)
@@ -428,9 +409,7 @@ local function handle_freezer_setpoint(driver, device, command)
 
 end
 
-
-
-local function handle_setpoint(driver, device, command)
+local function handle_setpoint(_driver, device, command)
 
   local deg = math.floor(tonumber(command.args.setpoint) + 0.5)
 
@@ -444,9 +423,7 @@ local function handle_setpoint(driver, device, command)
 
 end
 
-
-
-local function discovery_handler(driver, opts, should_continue)
+local function discovery_handler(driver, _opts, _should_continue)
 
   discover_pi_base()
 
@@ -486,9 +463,7 @@ local function discovery_handler(driver, opts, should_continue)
 
 end
 
-
-
-local function device_init(driver, device)
+local function device_init(_driver, device)
 
   poll_device(device)
 
@@ -499,8 +474,6 @@ local function device_init(driver, device)
   end, "poll_timer")
 
 end
-
-
 
 local ge_driver = Driver("ge-smarthq-lan", {
 
@@ -532,7 +505,7 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
     [capabilities.refresh.ID] = {
 
-      [capabilities.refresh.commands.refresh.NAME] = function(driver, device) poll_device(device) end,
+      [capabilities.refresh.commands.refresh.NAME] = function(_driver, device) poll_device(device) end,
 
     }
 
@@ -540,7 +513,4 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
 })
 
-
-
 ge_driver:run()
-
