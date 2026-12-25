@@ -21,6 +21,7 @@ local cname_cap = capabilities["yellowdrum27443.cycleName"]
 local rstart_cap = capabilities["yellowdrum27443.remoteStartStatus"]
 
 local status_cap = capabilities["yellowdrum27443.cycleStatus"]
+local clothes_cap = capabilities["yellowdrum27443.clothingInside"]
 
 local discovered_base = nil
 
@@ -255,6 +256,22 @@ local function poll_device(device)
 
         if dtype == "washer" then
 
+          local has_clothes = device:get_field("clothes_inside") or false
+
+          if running then
+
+            has_clothes = true
+
+          elseif open then
+
+            has_clothes = false
+
+          end
+
+          device:set_field("clothes_inside", has_clothes, { persist = true })
+
+          device:emit_event(clothes_cap.clothingInside(has_clothes and "Yes" or "No"))
+
           local l_val = (data.loads_left and tonumber(data.loads_left) >= 0) and tonumber(data.loads_left) or 0
 
           device:emit_event(det_cap.loads({ value = l_val, unit = "loads" }))
@@ -470,7 +487,7 @@ local function device_init(_driver, device)
 
   local dtype = device.device_network_id:gsub("ge%-", "")
 
-  local target_prof = (dtype == "washer" or dtype == "dryer") and ("ge-" .. dtype .. "-v5") or (dtype == "fridge" and "ge-fridge-v3" or ("ge-" .. dtype))
+  local target_prof = (dtype == "washer") and "ge-washer-v6" or (dtype == "dryer" and "ge-dryer-v5" or (dtype == "fridge" and "ge-fridge-v3" or ("ge-" .. dtype))
 
   device:try_update_metadata({ profile = target_prof })
 

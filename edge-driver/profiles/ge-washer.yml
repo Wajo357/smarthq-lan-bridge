@@ -21,6 +21,10 @@ components:
 
         version: 1
 
+      - id: yellowdrum27443.clothingInside
+
+        version: 1
+
       - id: yellowdrum27443.minutesRemaining
 
         version: 1
