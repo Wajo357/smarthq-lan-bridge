@@ -13,6 +13,10 @@ components:
 
         version: 1
 
+      - id: yellowdrum27443.cycleStatus
+
+        version: 1
+
       - id: yellowdrum27443.minutesRemaining
 
         version: 1
@@ -31,11 +35,11 @@ components:
 
   - id: cycleinfo
 
-    label: Active Cycle & Status
+    label: Active Cycle
 
     capabilities:
 
-      - id: mode
+      - id: yellowdrum27443.cycleName
 
         version: 1
 
