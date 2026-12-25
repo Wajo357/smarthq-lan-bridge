@@ -1,7 +1,7 @@
 
-import asyncio, json, os, socket, struct, threading
+import asyncio, socket, struct, threading, time
 
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlencode, urljoin, urlparse, parse_qs
 
 import aiohttp
 
@@ -9,7 +9,7 @@ from lxml import etree
 
 from flask import request, render_template_string, redirect
 
-from gehomesdk.clients.const import LOGIN_URL, OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET, OAUTH2_REDIRECT_URI
+from gehomesdk.clients.const import LOGIN_REGIONS, LOGIN_URL, OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET, OAUTH2_REDIRECT_URI
 
 from gehomesdk.clients.async_login_flows import set_login_cookie
 
@@ -45,7 +45,7 @@ li{margin:6px 0}
 
 {% if err %}<div class="err">{{ err }}</div>{% endif %}
 
-{% if devices and not show_login %}
+{% if connected and not show_login %}
 
   <div class="ok"><strong>Connected to SmartHQ</strong></div>
 
@@ -63,6 +63,8 @@ li{margin:6px 0}
 
     <label>Region</label><select name="region"><option value="US">North America (US)</option><option value="EU">Europe (EU)</option></select>
 
+    {% if needs_token %}<label>Bridge Token</label><input type="password" name="token" required>{% endif %}
+
     <button type="submit">Connect SmartHQ Account</button>
 
   </form>
@@ -73,11 +75,13 @@ li{margin:6px 0}
 
 
 
-async def browser_login(email, password, token_file):
+async def browser_login(email, password, region):
+
+    """Log in to SmartHQ. Returns (refresh_token, error); one of them is None."""
 
     async with aiohttp.ClientSession() as session:
 
-        set_login_cookie(session, "US")
+        set_login_cookie(session, region)
 
         params = {"client_id": OAUTH2_CLIENT_ID, "response_type": "code", "access_type": "offline", "redirect_uri": OAUTH2_REDIRECT_URI}
 
@@ -99,7 +103,7 @@ async def browser_login(email, password, token_file):
 
         if loc and "code=" not in loc:
 
-            url = loc if loc.startswith("http") else f"{LOGIN_URL}{loc}"
+            url = urljoin(LOGIN_URL, loc)
 
             async with session.get(url) as opt_resp:
 
@@ -115,7 +119,7 @@ async def browser_login(email, password, token_file):
 
         if "code=" not in loc:
 
-            return False, "Login failed or MFA code required. Check credentials."
+            return None, "Login failed or MFA code required. Check credentials and region."
 
         auth_code = parse_qs(urlparse(loc).query)["code"][0]
 
@@ -133,13 +137,57 @@ async def browser_login(email, password, token_file):
 
         if "refresh_token" not in tokens:
 
-            return False, "Token exchange failed."
+            return None, "Token exchange failed."
 
-        with open(token_file, "w") as f:
+        return tokens["refresh_token"], None
 
-            json.dump(tokens, f, indent=2)
 
-        return True, "Connected! Discovering appliances..."
+
+def _serve_ssdp(port):
+
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as sock:
+
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
+        sock.bind(("", 1900))
+
+        mreq = struct.pack("4s4s", socket.inet_aton("239.255.255.250"), socket.inet_aton("0.0.0.0"))
+
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+
+        while True:
+
+            data, addr = sock.recvfrom(2048)
+
+            msg = data.decode("utf-8", errors="ignore")
+
+            if "M-SEARCH" not in msg or ("GESmartHQBridge" not in msg and "ssdp:all" not in msg):
+
+                continue
+
+            # Connecting a UDP socket sends nothing, it only picks the local address facing the hub.
+
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+
+                s.connect(addr)
+
+                local_ip = s.getsockname()[0]
+
+            reply = (
+
+                "HTTP/1.1 200 OK\r\n"
+
+                "CACHE-CONTROL: max-age=1800\r\n"
+
+                f"LOCATION: http://{local_ip}:{port}/devices\r\n"
+
+                "ST: urn:schemas-upnp-org:device:GESmartHQBridge:1\r\n"
+
+                f"USN: uuid:ge-smarthq-bridge-{local_ip}\r\n\r\n"
+
+            )
+
+            sock.sendto(reply.encode("utf-8"), addr)
 
 
 
@@ -147,65 +195,37 @@ def start_ssdp_responder(port=5055):
 
     def _serve():
 
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-
-        sock.bind(("", 1900))
-
-        mreq = struct.pack("4sl", socket.inet_aton("239.255.255.250"), socket.INADDR_ANY)
-
-        sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
-
         while True:
 
             try:
 
-                data, addr = sock.recvfrom(2048)
+                _serve_ssdp(port)
 
-                msg = data.decode("utf-8", errors="ignore")
+            except OSError as e:
 
-                if "M-SEARCH" in msg and ("GESmartHQBridge" in msg or "ssdp:all" in msg):
+                # For example, the network isn't up yet after a reboot.
 
-                    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                print(f"SSDP responder error, retrying in 10s: {e}", flush=True)
 
-                    s.connect(("8.8.8.8", 80))
-
-                    local_ip = s.getsockname()[0]
-
-                    s.close()
-
-                    reply = (
-
-                        "HTTP/1.1 200 OK\r\n"
-
-                        "CACHE-CONTROL: max-age=1800\r\n"
-
-                        f"LOCATION: http://{local_ip}:{port}/devices\r\n"
-
-                        "ST: urn:schemas-upnp-org:device:GESmartHQBridge:1\r\n"
-
-                        f"USN: uuid:ge-smarthq-bridge-{local_ip}\r\n\r\n"
-
-                    )
-
-                    sock.sendto(reply.encode("utf-8"), addr)
-
-            except Exception:
-
-                pass
+                time.sleep(10)
 
     threading.Thread(target=_serve, daemon=True).start()
 
 
 
-def register_web_routes(app, loop, appliances_by_type, init_ge_coro, token_file):
+def register_web_routes(app, loop, hub, token_ok, needs_token):
 
     @app.route("/", methods=["GET"])
 
     def index():
 
-        return render_template_string(HTML_PAGE, devices=appliances_by_type, show_login=request.args.get("login"), msg=request.args.get("msg"), err=request.args.get("err"))
+        return render_template_string(HTML_PAGE, connected=hub.connected, devices=hub.appliances(), needs_token=needs_token, show_login=request.args.get("login"), msg=request.args.get("msg"), err=request.args.get("err"))
+
+
+
+    def login_error(text):
+
+        return redirect("/?" + urlencode({"login": 1, "err": text}))
 
 
 
@@ -213,19 +233,52 @@ def register_web_routes(app, loop, appliances_by_type, init_ge_coro, token_file)
 
     def setup_post():
 
-        email = request.form.get("email", "")
+        origin = request.headers.get("Origin")
 
-        password = request.form.get("password", "")
+        if origin and urlparse(origin).netloc != request.host:
 
-        fut = asyncio.run_coroutine_threadsafe(browser_login(email, password, token_file), loop)
+            return "Cross-site login blocked", 403
 
-        ok, info = fut.result(timeout=30)
+        if not token_ok(request.form.get("token")):
 
-        if ok:
+            return login_error("Wrong bridge token.")
 
-            asyncio.run_coroutine_threadsafe(init_ge_coro(), loop)
+        region = request.form.get("region", "US")
 
-            return redirect("/?msg=Connected+successfully!")
+        if region not in LOGIN_REGIONS:
 
-        return redirect(f"/?login=1&err={info}")
+            return login_error("Unknown region.")
 
+        async def login():
+
+            refresh_token, error = await browser_login(request_email, request_password, region)
+
+            if error is None:
+
+                await hub.login(refresh_token, region)
+
+            return error
+
+        request_email = request.form.get("email", "")
+
+        request_password = request.form.get("password", "")
+
+        future = asyncio.run_coroutine_threadsafe(login(), loop)
+
+        try:
+
+            error = future.result(timeout=45)
+
+        except Exception as e:
+
+            future.cancel()
+
+            print(f"Login failed: {type(e).__name__}", flush=True)
+
+            error = "Could not reach SmartHQ. Please try again."
+
+        if error:
+
+            return login_error(error)
+
+        return redirect("/?" + urlencode({"msg": "Logged in. Appliances appear here within a minute."}))

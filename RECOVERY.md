@@ -1,40 +1,42 @@
 # Unofficial LAN Bridge for GE SmartHQ - System & Recovery Reference
 
 ## 1. Key Project & Account Identifiers
-- GitHub Repository: https://github.com
+- GitHub Repository: https://github.com/Wajo357/smarthq-lan-bridge
 - SmartThings Channel ID: 9ad14999-5920-49e0-a3ee-38141d82f5d6
 - SmartThings Public Channel Invite: https://smartthings.com
 - SmartThings Edge Driver ID: 0c0bb391-dfe3-4d97-92bf-8e0e3245517e
 - SmartThings Hub (ET-WV520) ID: <YOUR_HUB_ID>
 - Custom Capability (Minutes Remaining): yellowdrum27443.minutesRemaining (unit: min)
 - Custom Capability (Detergent Loads): yellowdrum27443.detergentLoads (unit: loads)
-- Custom Capability (Freezer Setpoint): yellowdrum27443.freezerSetpoint (range: -6 to 6 F)
+- Custom Capability (Freezer Setpoint): yellowdrum27443.freezerTarget (range: -6 to 6 F)
 - Pi Static LAN IP & Port: <YOUR_PI_IP>:5055 (SSDP multicast 239.255.255.250:1900)
 
 ## 2. Architecture Overview
-- Python Bridge (ge_bridge.py + web_setup.py): Runs on Raspberry Pi via systemd (ge-bridge.service). Maintains a single WebSocket to GE SmartHQ via gehomesdk, refreshes OAuth tokens every 6 hours, auto-reconnects via a 60s watchdog, and serves a browser login/status UI on port 5055.
+- Python Bridge (ge_bridge.py + web_setup.py): Runs on Raspberry Pi via systemd (ge-bridge.service). Maintains a single WebSocket to GE SmartHQ via gehomesdk, saves rotated OAuth tokens, reconnects with a 15s to 5min backoff, and serves a browser login/status UI on port 5055.
 - SmartThings Edge Driver (src/init.lua + profiles/*.yml): Consolidates all functions into 1 device per appliance (Fridge, Washer, Dryer, Oven) to preserve the 300-device hub limit. Polls /<device>/state every 5s and marks devices offline after 3 consecutive failed polls.
 
 ## 3. Disaster Recovery (If Raspberry Pi Fails)
 - 1. Flash Raspberry Pi OS onto a new SD card and connect to home Wi-Fi.
-- 2. Run one-line installer: curl -fsSL https://githubusercontent.com | bash
+- 2. Run one-line installer: curl -fsSL https://raw.githubusercontent.com/Wajo357/smarthq-lan-bridge/main/install.sh | bash
 - 3. Open http://<new-pi-ip>:5055 in a browser and sign into your GE SmartHQ account.
 - 4. Existing SmartThings devices will auto-discover the new Pi IP via SSDP within 15 seconds—no need to delete or recreate SmartThings devices or Routines.
 
 ## 4. Port 5055 Local HTTP Endpoints
+POST requests need an `X-Bridge-Token` header: any value, or the one in `bridge.env` if BRIDGE_TOKEN is set.
 - GET /devices -> Lists active appliances (fridge, washer, dryer, oven) with MAC addresses.
-- GET /<device>/state -> Clean JSON state for Edge polling (returns 503 if SmartHQ cloud disconnects).
-- GET /<device>/sabbath/<on|off> -> Sets Sabbath Mode on Fridge or Oven.
-- GET /fridge/temp/<fridge|freezer>/<degrees> -> Sets target compartment temperature.
-- GET /fridge/<turbocool|turbofreeze|iceboost|icemaker>/<on|off> -> Toggles fridge features.
-- GET /<washer|dryer>/<start|stop> -> Starts (requires Remote Start armed on panel) or stops cycle.
-- GET /washer/tumblecare/<on|off> -> Toggles Washer TumbleCare.
-- GET /dryer/<tumble|dampalert>/<on|off> -> Toggles Dryer Extended Tumble or Damp Alert.
+- GET /<device>/state -> Clean JSON state for Edge polling (returns 503 if SmartHQ or the appliance is offline).
+- POST /<device>/sabbath/<on|off> -> Sets Sabbath Mode on Fridge or Oven.
+- POST /fridge/temp/<fridge|freezer>/<degrees> -> Sets target compartment temperature.
+- POST /fridge/<turbocool|turbofreeze|iceboost|icemaker>/<on|off> -> Toggles fridge features.
+- POST /<washer|dryer>/<start|stop> -> Starts (requires Remote Start armed on panel) or stops cycle.
+- POST /washer/tumblecare/<on|off> -> Returns 501, read-only in the SDK.
+- POST /dryer/tumble/<on|off> -> Toggles Extended Tumble. When the dryer is not running, on also starts it.
+- POST /dryer/dampalert/<on|off> -> Returns 501, read-only in the SDK.
 
 ## 5. Community User Troubleshooting Guide
-- Devices stuck Offline or not discovered: Router may block UDP multicast (239.255.255.250:1900). Open device Settings in SmartThings and enter the Pi IP in 'Bridge IP Override'.
+- Devices stuck Offline or not discovered: Router may block UDP multicast (239.255.255.250:1900). Open device Settings in SmartThings and enter the Pi IP in 'Bridge IP Override'. This only works for devices that already exist; the first scan needs multicast.
 - Washer/Dryer Start switch turns on then immediately turns off: User must press the physical 'Remote Start' button on the appliance panel before triggering Start remotely.
-- Older Raspberry Pi OS (Python 3.7 Buster): install.sh automatically pins gehomesdk==0.5.41 for Python 3.7 compatibility and uses latest gehomesdk on Python 3.9+.
+- Older Raspberry Pi OS (Python 3.7 Buster): install.sh pins gehomesdk==0.5.41 below Python 3.10 and gehomesdk==2026.12.1 from 3.10 on.
 - MFA login prompt on web UI: Sign into SmartHQ mobile app once or disable mandatory 2FA if GE blocks automated OAuth redirect; refresh token is stored locally in ge_tokens.json.
 
 
@@ -89,7 +91,7 @@
 
 - **Cycle Finished Alert:** *If* `GE Washer → Cycle Status → Finished` → *Then* announce on smart speakers *"Washing machine is done."*
 
-- **Prevent Forgotten Wet Clothes (Auto-TumbleCare):** *If* `GE Washer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **30 minutes**) → *Then* turn **ON** `GE Washer → TumbleCare` and send a reminder to move clothes to the dryer.
+- **Prevent Forgotten Wet Clothes Reminder:** *If* `GE Washer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **30 minutes**) → *Then* send a reminder to move clothes to the dryer.
 
 - **Low SmartDispense Detergent Alert:** *If* `GE Washer → Detergent Remaining` is **Equal to or below `4 loads`** (or `Filter Status → Replace`) → *Then* send a reminder to refill the detergent reservoir.
 
@@ -101,7 +103,7 @@
 
 - **Wrinkle-Free Extended Tumble:** *If* `GE Dryer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **10 minutes**) → *Then* turn **ON** `GE Dryer → Extended Tumble`.
 
-- **Damp Alert Notification:** Enable `Damp Alert` on the dryer so you can pull out dress shirts or delicate items before full heat completes.
+- **Damp Alert Notification:** Enable `Damp Alert` on the dryer's own panel so you can pull out dress shirts or delicate items before full heat completes.
 
 - **Dryer 5-Minute Heads-Up:** *If* `GE Dryer → Minutes Remaining` is **Equal to or below `5`** → *Then* notify *"Dryer has 5 minutes remaining."*
 

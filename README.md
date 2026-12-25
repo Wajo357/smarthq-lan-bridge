@@ -6,18 +6,27 @@
 - **Consolidated Multi-Component Devices:** One SmartThings device per appliance.
 - **Zero-Config Discovery:** Automatic SSDP discovery + optional static IP override.
 - **Fridge:** Live fridge & freezer temps, setpoints, door sensor, water filter status, Turbo Cool/Freeze, Ice Boost, Ice Maker, and Sabbath Mode.
-- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, SmartDispense level, TumbleCare/Extended Tumble, Damp Alert, and Remote Start/Stop.
+- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, SmartDispense level, Extended Tumble, and Remote Start/Stop. TumbleCare and Damp Alert are shown but can't be switched, because the GE SDK only reads them. Extended Tumble needs Python 3.10 or newer on the Pi for the same reason.
 - **Oven:** Upper & lower cavity temps, cook modes, meat probe temp, and Sabbath Mode.
 
 ## Setup
 1. Run this one-line installer on your Raspberry Pi:
    ```bash
-   curl -fsSL https://githubusercontent.com | bash
+   curl -fsSL https://raw.githubusercontent.com/Wajo357/smarthq-lan-bridge/main/install.sh | bash
    ```
 2. Open `http://<your-pi-ip>:5055` in a browser and sign in with your SmartHQ account.
 3. Enroll via the **[SmartThings Channel Invite Link](https://bestow-regional.api.smartthings.com/invite/o3jVLzv53R2V)**, install **Unofficial LAN Bridge for GE SmartHQ**, and tap **+ > Add device > Scan for nearby devices**.
 
+## Security
 
+- Only expose port 5055 to a network you trust, and never to the internet. The login page uses plain HTTP.
+- To stop other devices on your LAN from controlling appliances or changing the login, set a token:
+  ```bash
+  echo 'BRIDGE_TOKEN=choose-a-long-random-value' > ~/smarthq-lan-bridge-service/bridge.env
+  chmod 600 ~/smarthq-lan-bridge-service/bridge.env
+  sudo systemctl restart ge-bridge.service
+  ```
+  Then enter the same value under **Bridge Token** in each SmartThings device's settings. State can still be read without it.
 
 ## Sample SmartThings Routine Ideas
 
@@ -50,7 +59,7 @@
 
 - **Cycle Finished Alert:** *If* `GE Washer → Cycle Status → Finished` → *Then* announce on smart speakers *"Washing machine is done."*
 
-- **Prevent Forgotten Wet Clothes (Auto-TumbleCare):** *If* `GE Washer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **30 minutes**) → *Then* turn **ON** `GE Washer → TumbleCare` and send a reminder to move clothes to the dryer.
+- **Prevent Forgotten Wet Clothes Reminder:** *If* `GE Washer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **30 minutes**) → *Then* send a reminder to move clothes to the dryer.
 
 - **Low SmartDispense Detergent Alert:** *If* `GE Washer → Detergent Remaining` is **Equal to or below `4 loads`** (or `Filter Status → Replace`) → *Then* send a reminder to refill the detergent reservoir.
 
@@ -62,7 +71,7 @@
 
 - **Wrinkle-Free Extended Tumble:** *If* `GE Dryer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **10 minutes**) → *Then* turn **ON** `GE Dryer → Extended Tumble`.
 
-- **Damp Alert Notification:** Enable `Damp Alert` on the dryer so you can pull out dress shirts or delicate items before full heat completes.
+- **Damp Alert Notification:** Enable `Damp Alert` on the dryer's own panel so you can pull out dress shirts or delicate items before full heat completes.
 
 - **Dryer 5-Minute Heads-Up:** *If* `GE Dryer → Minutes Remaining` is **Equal to or below `5`** → *Then* notify *"Dryer has 5 minutes remaining."*
 
