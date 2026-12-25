@@ -41,6 +41,16 @@ components:
 
       - name: Washer
 
+  - id: remotestart
+
+    label: Remote Start (Required to Start)
+
+    capabilities:
+
+      - id: yellowdrum27443.remoteStart
+
+        version: 1
+
   - id: cycleinfo
 
     label: Active Cycle
@@ -79,18 +89,3 @@ preferences:
 
       default: ""
 
-  - name: bridgeToken
-
-    title: Bridge Token (Optional)
-
-    description: Only needed if BRIDGE_TOKEN is set on the bridge
-
-    required: false
-
-    preferenceType: string
-
-    definition:
-
-      stringType: text
-
-      default: ""

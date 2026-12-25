@@ -18,6 +18,7 @@ local det_cap = capabilities["yellowdrum27443.detergentLoads"]
 
 local fsp_cap = capabilities["yellowdrum27443.freezerTarget"]
 local cname_cap = capabilities["yellowdrum27443.cycleName"]
+local rstart_cap = capabilities["yellowdrum27443.remoteStart"]
 
 local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 
@@ -244,6 +245,10 @@ local function poll_device(device)
 
         end
 
+        if device.profile.components.remotestart then
+          local rs_txt = data.remote_start and "Ready (Armed)" or "Not Armed (Press on Machine)"
+          device:emit_component_event(device.profile.components.remotestart, rstart_cap.remoteStart(rs_txt))
+        end
         if device.profile.components.cycleinfo then
 
           device:emit_component_event(device.profile.components.cycleinfo, cname_cap.cycleName(cycle_label))
