@@ -5,15 +5,11 @@ components:
 
   - id: main
 
-    label: Washer
+    label: Start / Stop (Needs Remote Start)
 
     capabilities:
 
       - id: switch
-
-        version: 1
-
-      - id: washerOperatingState
 
         version: 1
 
@@ -43,7 +39,7 @@ components:
 
   - id: cycleinfo
 
-    label: Active Cycle
+    label: Active Cycle & Status
 
     capabilities:
 

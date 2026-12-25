@@ -231,11 +231,13 @@ local function poll_device(device)
 
         end
 
+        local status_label = data.end_of_cycle and "Finished" or (cycle_label .. " (" .. st .. ")")
+
         if device.profile.components.cycleinfo then
 
-          device:emit_component_event(device.profile.components.cycleinfo, capabilities.mode.supportedModes({cycle_label}))
+          device:emit_component_event(device.profile.components.cycleinfo, capabilities.mode.supportedModes({status_label}))
 
-          device:emit_component_event(device.profile.components.cycleinfo, capabilities.mode.mode(cycle_label))
+          device:emit_component_event(device.profile.components.cycleinfo, capabilities.mode.mode(status_label))
 
         end
 
@@ -244,15 +246,15 @@ local function poll_device(device)
 
           local m_state = running and "run" or (paused and "pause" or "stop")
 
-          device:emit_event(capabilities.washerOperatingState.machineState(m_state))
+          
 
           local job = data.end_of_cycle and "finished" or (running and "wash" or "none")
 
-          device:emit_event(capabilities.washerOperatingState.washerJobState(job))
+          
 
           if data.completion_time then
 
-            device:emit_event(capabilities.washerOperatingState.completionTime(data.completion_time))
+            
 
           end
 
@@ -270,15 +272,15 @@ local function poll_device(device)
 
           local m_state = running and "run" or (paused and "pause" or "stop")
 
-          device:emit_event(capabilities.dryerOperatingState.machineState(m_state))
+          
 
           local job = data.end_of_cycle and "finished" or (running and "drying" or "none")
 
-          device:emit_event(capabilities.dryerOperatingState.dryerJobState(job))
+          
 
           if data.completion_time then
 
-            device:emit_event(capabilities.dryerOperatingState.completionTime(data.completion_time))
+            
 
           end
 

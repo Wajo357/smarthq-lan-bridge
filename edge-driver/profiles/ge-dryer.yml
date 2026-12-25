@@ -5,15 +5,11 @@ components:
 
   - id: main
 
-    label: Dryer
+    label: Start / Stop (Needs Remote Start)
 
     capabilities:
 
       - id: switch
-
-        version: 1
-
-      - id: dryerOperatingState
 
         version: 1
 
@@ -35,7 +31,7 @@ components:
 
   - id: cycleinfo
 
-    label: Active Cycle
+    label: Active Cycle & Status
 
     capabilities:
 
