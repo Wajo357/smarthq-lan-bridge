@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 
 set -e
@@ -11,7 +10,7 @@ cd "$APP_DIR"
 
 
 
-REPO_RAW="https://githubusercontent.com"
+REPO_RAW="https://raw.githubusercontent.com/Wajo357/smarthq-lan-bridge/main"
 
 curl -fsSL "$REPO_RAW/ge_bridge.py" -o ge_bridge.py
 
@@ -23,15 +22,15 @@ python3 -m venv venv
 
 ./venv/bin/pip install --upgrade pip
 
-PY_VER=$(./venv/bin/python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+# The SDK changes its data types between releases, so only install tested versions.
 
-if [ "$PY_VER" = "3.7" ]; then
+if ./venv/bin/python -c 'import sys; sys.exit(sys.version_info >= (3, 10))'; then
 
-  ./venv/bin/pip install "gehomesdk==0.5.41" flask aiohttp lxml
+  ./venv/bin/pip install "gehomesdk==0.5.41" "slixmpp<1.9" flask aiohttp lxml
 
 else
 
-  ./venv/bin/pip install gehomesdk flask aiohttp lxml
+  ./venv/bin/pip install "gehomesdk==2026.12.1" flask aiohttp lxml
 
 fi
 
@@ -54,6 +53,8 @@ Wants=network-online.target
 User=$USER
 
 WorkingDirectory=$APP_DIR
+
+EnvironmentFile=-$APP_DIR/bridge.env
 
 ExecStart=$APP_DIR/venv/bin/python $APP_DIR/ge_bridge.py
 

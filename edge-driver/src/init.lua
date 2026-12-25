@@ -1,4 +1,3 @@
-
 local capabilities = require "st.capabilities"
 
 local Driver = require "st.driver"
@@ -13,8 +12,6 @@ local ltn12 = require "ltn12"
 
 local json = require "st.json"
 
-
-
 local mins_cap = capabilities["yellowdrum27443.minutesRemaining"]
 
 local det_cap = capabilities["yellowdrum27443.detergentLoads"]
@@ -24,11 +21,7 @@ local cname_cap = capabilities["yellowdrum27443.cycleName"]
 
 local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 
-
-
 local discovered_base = nil
-
-
 
 local function discover_pi_base()
 
@@ -54,11 +47,11 @@ local function discover_pi_base()
 
   udp:sendto(msearch, "239.255.255.250", 1900)
 
-  for _ = 1, 4 do
+  for _ = 1, 10 do
 
     local data = udp:receive()
 
-    if data then
+    if data and data:find("GESmartHQBridge") then
 
       local loc = data:match("[Ll][Oo][Cc][Aa][Tt][Ii][Oo][Nn]:%s*(http://[^%s]+)")
 
@@ -84,8 +77,6 @@ local function discover_pi_base()
 
 end
 
-
-
 local function get_base_url(device)
 
   if device and device.preferences and device.preferences.piIpOverride and device.preferences.piIpOverride ~= "" then
@@ -104,9 +95,7 @@ local function get_base_url(device)
 
 end
 
-
-
-local function send_get(path, device)
+local function send_request(method, path, device)
 
   local base = get_base_url(device)
 
@@ -114,17 +103,33 @@ local function send_get(path, device)
 
   local resp_body = {}
 
+  local headers = {}
+
+  if method == "POST" then
+
+    local token = device and device.preferences and device.preferences.bridgeToken
+
+    headers["Content-Length"] = "0"
+
+    headers["X-Bridge-Token"] = (token and token ~= "") and token or "none"
+
+  end
+
   local _, code = http.request{
 
     url = base .. path,
 
-    method = "GET",
+    method = method,
+
+    headers = headers,
 
     sink = ltn12.sink.table(resp_body)
 
   }
 
-  if code ~= 200 then
+  -- An HTTP error still means the bridge is there. Search again only when it can't be reached.
+
+  if type(code) ~= "number" then
 
     discovered_base = nil
 
@@ -134,12 +139,11 @@ local function send_get(path, device)
 
 end
 
-
 local function poll_device(device)
 
   local dtype = device.device_network_id:gsub("ge%-", "")
 
-  local code, body = send_get("/" .. dtype .. "/state", device)
+  local code, body = send_request("GET", "/" .. dtype .. "/state", device)
 
   if code == 200 and body and body ~= "" then
 
@@ -188,9 +192,13 @@ local function poll_device(device)
 
           end
 
-          local fset = tonumber(data.freezer_set) or 0
+          local fset = tonumber(data.freezer_set)
 
-          device:emit_component_event(device.profile.components.freezer, fsp_cap.target({ value = fset, unit = "°F" }))
+          if fset then
+
+            device:emit_component_event(device.profile.components.freezer, fsp_cap.target({ value = fset, unit = "°F" }))
+
+          end
 
         end
 
@@ -208,7 +216,9 @@ local function poll_device(device)
 
         local running = (st == "Run" or st == "Running" or st == "Delay Run")
 
-        local paused = (st == "Pause" or st == "Paused")
+        local paused = (st == "Pause" or st == "Paused" or st == "Delay Paused")
+
+        local finished = data.end_of_cycle or st == "Finished"
 
         device:emit_event(running and capabilities.switch.switch.on() or capabilities.switch.switch.off())
 
@@ -222,7 +232,7 @@ local function poll_device(device)
 
         device:emit_event(mins_cap.minutes({ value = mins_val, unit = "min" }))
 
-        local c_stat = data.end_of_cycle and "Finished" or (running and "Running" or (paused and "Paused" or "Idle"))
+        local c_stat = finished and "Finished" or (running and "Running" or (paused and "Paused" or "Idle"))
 
         device:emit_event(status_cap.status(c_stat))
 
@@ -233,8 +243,6 @@ local function poll_device(device)
           cycle_label = cycle_label .. " (" .. data.sub_cycle .. ")"
 
         end
-
-        local status_label = data.end_of_cycle and "Finished" or (cycle_label .. " (" .. st .. ")")
 
         if device.profile.components.cycleinfo then
 
@@ -262,13 +270,13 @@ local function poll_device(device)
 
           if device.profile.components.tumble then
 
-            device:emit_component_event(device.profile.components.tumble, capabilities.switch.switch.off())
+            device:emit_component_event(device.profile.components.tumble, data.tumble and capabilities.switch.switch.on() or capabilities.switch.switch.off())
 
           end
 
           if device.profile.components.dampalert then
 
-            device:emit_component_event(device.profile.components.dampalert, capabilities.switch.switch.off())
+            device:emit_component_event(device.profile.components.dampalert, data.damp_alert and capabilities.switch.switch.on() or capabilities.switch.switch.off())
 
           end
 
@@ -328,8 +336,7 @@ local function poll_device(device)
 
 end
 
-
-local function handle_switch(driver, device, command)
+local function handle_switch(_driver, device, command)
 
   local dtype = device.device_network_id:gsub("ge%-", "")
 
@@ -365,7 +372,7 @@ local function handle_switch(driver, device, command)
 
   if path then
 
-    local code = send_get(path, device)
+    local code = send_request("POST", path, device)
 
     if code == 200 then
 
@@ -375,20 +382,24 @@ local function handle_switch(driver, device, command)
 
       else device:emit_component_event(device.profile.components[comp], ev) end
 
+    else
+
+      -- The command was refused, so show the real state again.
+
+      poll_device(device)
+
     end
 
   end
 
 end
 
-
-
-local function handle_freezer_setpoint(driver, device, command)
+local function handle_freezer_setpoint(_driver, device, command)
 
   local raw_deg = command.args.target or command.args[1] or 0
   local deg = math.floor(tonumber(raw_deg) + 0.5)
 
-  local code = send_get("/fridge/temp/freezer/" .. tostring(deg), device)
+  local code = send_request("POST", "/fridge/temp/freezer/" .. tostring(deg), device)
 
   if code == 200 then
 
@@ -398,15 +409,11 @@ local function handle_freezer_setpoint(driver, device, command)
 
 end
 
+local function handle_setpoint(_driver, device, command)
 
+  local deg = math.floor(tonumber(command.args.setpoint) + 0.5)
 
-local function handle_setpoint(driver, device, command)
-
-  local comp = command.component or "main"
-
-  local deg = math.floor(tonumber(command.args.target) + 0.5)
-
-  local code = send_get("/fridge/temp/fridge/" .. tostring(deg), device)
+  local code = send_request("POST", "/fridge/temp/fridge/" .. tostring(deg), device)
 
   if code == 200 then
 
@@ -416,13 +423,11 @@ local function handle_setpoint(driver, device, command)
 
 end
 
-
-
-local function discovery_handler(driver, opts, should_continue)
+local function discovery_handler(driver, _opts, _should_continue)
 
   discover_pi_base()
 
-  local code, body = send_get("/devices", nil)
+  local code, body = send_request("GET", "/devices", nil)
 
   if code == 200 and body and body ~= "" then
 
@@ -458,9 +463,7 @@ local function discovery_handler(driver, opts, should_continue)
 
 end
 
-
-
-local function device_init(driver, device)
+local function device_init(_driver, device)
 
   poll_device(device)
 
@@ -471,8 +474,6 @@ local function device_init(driver, device)
   end, "poll_timer")
 
 end
-
-
 
 local ge_driver = Driver("ge-smarthq-lan", {
 
@@ -504,7 +505,7 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
     [capabilities.refresh.ID] = {
 
-      [capabilities.refresh.commands.refresh.NAME] = function(driver, device) poll_device(device) end,
+      [capabilities.refresh.commands.refresh.NAME] = function(_driver, device) poll_device(device) end,
 
     }
 
@@ -512,7 +513,4 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
 })
 
-
-
 ge_driver:run()
-
