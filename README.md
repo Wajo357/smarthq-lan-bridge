@@ -10,6 +10,9 @@
 - **Oven:** Upper & lower cavity temps, cook modes, meat probe temp, and Sabbath Mode.
 
 ## Setup
-1. Copy this folder to your Raspberry Pi and run `bash install.sh`.
+1. Run this one-line installer on your Raspberry Pi:
+   ```bash
+   curl -fsSL https://githubusercontent.com | bash
+   ```
 2. Open `http://<your-pi-ip>:5055` in a browser and sign in with your SmartHQ account.
 3. Enroll via the **[SmartThings Channel Invite Link](https://bestow-regional.api.smartthings.com/invite/o3jVLzv53R2V)**, install **Unofficial LAN Bridge for GE SmartHQ**, and tap **+ > Add device > Scan for nearby devices**.

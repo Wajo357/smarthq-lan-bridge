@@ -7,9 +7,15 @@ APP_DIR="$HOME/smarthq-lan-bridge-service"
 
 mkdir -p "$APP_DIR"
 
-cp ge_bridge.py web_setup.py "$APP_DIR/"
-
 cd "$APP_DIR"
+
+
+
+REPO_RAW="https://githubusercontent.com"
+
+curl -fsSL "$REPO_RAW/ge_bridge.py" -o ge_bridge.py
+
+curl -fsSL "$REPO_RAW/web_setup.py" -o web_setup.py
 
 
 
