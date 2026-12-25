@@ -130,8 +130,8 @@ local function poll_device(device)
         if data.sub_cycle and data.sub_cycle ~= "None" and data.sub_cycle ~= "Cycle None" then
           cycle_label = cycle_label .. " (" .. data.sub_cycle .. ")"
         end
-    local rs_txt = data.remote_start and "Ready (Armed)" or "Not Armed (Press on Machine)"
-    device:emit_event(rstart_cap.remoteStart(rs_txt))
+        local rs_txt = data.remote_start and "Ready (Armed)" or "Not Armed (Press on Machine)"
+        device:emit_event(rstart_cap.remoteStart(rs_txt))
         if device.profile.components.cycleinfo then
           device:emit_component_event(device.profile.components.cycleinfo, cname_cap.cycleName(cycle_label))
         end

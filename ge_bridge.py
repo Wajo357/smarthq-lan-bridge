@@ -377,7 +377,7 @@ def washer_dryer_state(cache):
         "completion_time": finish.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "end_of_cycle": bool(cache.get(ErdCode.LAUNDRY_END_OF_CYCLE)),
         "remote_start": bool(cache.get(ErdCode.LAUNDRY_REMOTE_STATUS)),
-            "door": enum_name(cache.get(ErdCode.LAUNDRY_DOOR), "CLOSED"),
+        "door": enum_name(cache.get(ErdCode.LAUNDRY_DOOR), "CLOSED"),
         "tumblecare": bool(cache.get(ErdCode.LAUNDRY_WASHER_TUMBLECARE)),
         "loads_left": -1 if loads_left is None else loads_left,
         "tank_status": enum_name(cache.get(ErdCode.LAUNDRY_WASHER_SMART_DISPENSE_TANK_STATUS), "FULL"),
