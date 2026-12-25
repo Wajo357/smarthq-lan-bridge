@@ -205,7 +205,7 @@ local function poll_device(device)
 
         if device.profile.components.main then
 
-          device:emit_component_event(device.profile.components.main, capabilities.temperatureMeasurement.temperature({ value = mins_val, unit = "F" }))
+          device:emit_component_event(device.profile.components.main, capabilities.illuminanceMeasurement.illuminance(mins_val))
 
         end
 
