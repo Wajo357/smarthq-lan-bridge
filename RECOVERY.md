@@ -5,11 +5,11 @@
 - SmartThings Channel ID: 9ad14999-5920-49e0-a3ee-38141d82f5d6
 - SmartThings Public Channel Invite: https://smartthings.com
 - SmartThings Edge Driver ID: 0c0bb391-dfe3-4d97-92bf-8e0e3245517e
-- SmartThings Hub (ET-WV520) ID: 1435dbde-0263-4972-ae15-a193c69ac9bd
+- SmartThings Hub (ET-WV520) ID: <YOUR_HUB_ID>
 - Custom Capability (Minutes Remaining): yellowdrum27443.minutesRemaining (unit: min)
 - Custom Capability (Detergent Loads): yellowdrum27443.detergentLoads (unit: loads)
 - Custom Capability (Freezer Setpoint): yellowdrum27443.freezerSetpoint (range: -6 to 6 F)
-- Pi Static LAN IP & Port: 192.168.68.54:5055 (SSDP multicast 239.255.255.250:1900)
+- Pi Static LAN IP & Port: <YOUR_PI_IP>:5055 (SSDP multicast 239.255.255.250:1900)
 
 ## 2. Architecture Overview
 - Python Bridge (ge_bridge.py + web_setup.py): Runs on Raspberry Pi via systemd (ge-bridge.service). Maintains a single WebSocket to GE SmartHQ via gehomesdk, refreshes OAuth tokens every 6 hours, auto-reconnects via a 60s watchdog, and serves a browser login/status UI on port 5055.
