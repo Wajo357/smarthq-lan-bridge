@@ -182,6 +182,7 @@ local function poll_device(device)
 
           if data.freezer_temp ~= nil then
 
+            device:emit_component_event(device.profile.components.freezer, capabilities.temperatureMeasurement.temperatureRange({ value = { minimum = -20, maximum = 50 }, unit = "F" }))
             device:emit_component_event(device.profile.components.freezer, capabilities.temperatureMeasurement.temperature({ value = tonumber(data.freezer_temp), unit = "F" }))
 
           end
@@ -257,6 +258,20 @@ local function poll_device(device)
           if device.profile.components.tumblecare then
 
             device:emit_component_event(device.profile.components.tumblecare, data.tumblecare and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+
+          end
+
+        else
+
+          if device.profile.components.tumble then
+
+            device:emit_component_event(device.profile.components.tumble, capabilities.switch.switch.off())
+
+          end
+
+          if device.profile.components.dampalert then
+
+            device:emit_component_event(device.profile.components.dampalert, capabilities.switch.switch.off())
 
           end
 
@@ -373,7 +388,8 @@ end
 
 local function handle_freezer_setpoint(driver, device, command)
 
-  local deg = math.floor(tonumber(command.args.setpoint) + 0.5)
+  local raw_deg = command.args.setpoint or command.args[1] or 0
+  local deg = math.floor(tonumber(raw_deg) + 0.5)
 
   local code = send_get("/fridge/temp/freezer/" .. tostring(deg), device)
 
