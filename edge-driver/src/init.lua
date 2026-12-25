@@ -472,7 +472,7 @@ local function device_init(_driver, device)
 
   local dtype = device.device_network_id:gsub("ge%-", "")
 
-  local target_prof = (dtype == "washer" or dtype == "dryer") and ("ge-" .. dtype .. "-v5") or (dtype == "fridge" and "ge-fridge-v2" or ("ge-" .. dtype))
+  local target_prof = (dtype == "washer" or dtype == "dryer") and ("ge-" .. dtype .. "-v5") or (dtype == "fridge" and "ge-fridge-v3" or ("ge-" .. dtype))
 
   device:try_update_metadata({ profile = target_prof })
 
