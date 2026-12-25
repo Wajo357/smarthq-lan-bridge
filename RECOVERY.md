@@ -74,6 +74,14 @@
 
 
 
+- **Grocery Restock Quick-Chill:** *If* `Contact Sensor -> Open` (stays open for **45 seconds**, like when unloading groceries) -> *Then* turn **ON** `Turbo Cool` and `Turbo Freeze` for 1 hour.
+
+- **High-Temp / Power-Blip Safety Alert:** *If* `Refrigerator Temperature` rises **Above 45°F** (or `Freezer Temperature` rises **Above 10°F**) for 15 minutes -> *Then* send an urgent notification *"Check fridge/freezer temperature!"*
+
+- **Overnight Ice Maker Quiet Mode:** *If* time is **11:00 PM** -> *Then* turn **OFF** `Freezer Ice Maker` (and turn it back **ON** at **7:00 AM**) to prevent ice drops from waking anyone at night.
+
+- **Vacation / Away Mode:** *If* SmartThings Location Mode changes to **Away** -> *Then* turn **OFF** `Freezer Ice Maker`, `Ice Boost`, `Turbo Cool`, and `Turbo Freeze` to save energy.
+
 ### Washer (`GE Washer`)
 
 - **5-Minute Cycle Warning:** *If* `GE Washer → Minutes Remaining` is **Equal to or below `5`** → *Then* send a notification *"Washer has 5 minutes left!"*
@@ -97,6 +105,14 @@
 - **Dryer 5-Minute Heads-Up:** *If* `GE Dryer → Minutes Remaining` is **Equal to or below `5`** → *Then* notify *"Dryer has 5 minutes remaining."*
 
 
+
+- **Smart Lighting / Status Bulb Indicator:** *If* `GE Washer -> Cycle Status -> Running` -> *Then* turn a hallway/laundry room smart bulb **Blue** (turn it **Green** when `Cycle Status -> Finished`, then turn it **Off** when `Contact Sensor -> Open` when unloaded).
+
+- **Do-Not-Disturb Bedtime Silence:** *If* `GE Washer -> Cycle Status -> Finished` **AND** time is between **10:30 PM – 7:00 AM** -> *Then* send a silent phone notification instead of announcing on smart speakers.
+
+- **Off-Peak Electricity Delay Start:** Arm **Remote Start** on your washer/dryer in the evening, then set a Routine: *If* time is **11:00 PM** (off-peak utility rates) -> *Then* turn **ON** `GE Washer` (or `GE Dryer`) to start the load automatically.
+
+- **Laundry Room Humidity Exhaust Fan:** *If* `GE Dryer -> Cycle Status -> Running` -> *Then* turn **ON** a smart exhaust fan (and turn it **OFF** 10 minutes after `Cycle Status -> Finished`).
 
 ### Oven (`GE Oven`)
 
