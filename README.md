@@ -25,7 +25,6 @@
 
 ### Refrigerator (`GE Fridge`)
 
-- **Automated Shabbos / Yom Tov Sabbath Mode:** Connect to your preferred Zmanim / calendar trigger to automatically turn **ON** `GE Fridge → Sabbath Mode` before candle lighting and turn **OFF** `Sabbath Mode` after Havdalah.
 
 - **Pre-Event / Friday Afternoon Chill & Ice Prep:** On Friday afternoons (or 2 hours before hosting), turn **ON** `Turbo Cool`, `Turbo Freeze`, and `Ice Boost` so the fridge recovers quickly and the ice bin is full.
 
@@ -42,6 +41,8 @@
 - **Overnight Ice Maker Quiet Mode:** *If* time is **11:00 PM** -> *Then* turn **OFF** `Freezer Ice Maker` (and turn it back **ON** at **7:00 AM**) to prevent ice drops from waking anyone at night.
 
 - **Vacation / Away Mode:** *If* SmartThings Location Mode changes to **Away** -> *Then* turn **OFF** `Freezer Ice Maker`, `Ice Boost`, `Turbo Cool`, and `Turbo Freeze` to save energy.
+
+- **Automated Shabbos / Yom Tov Sabbath Mode:** Connect to your preferred Zmanim / calendar trigger to automatically turn **ON** `GE Fridge → Sabbath Mode` before candle lighting and turn **OFF** `Sabbath Mode` after Havdalah.
 
 ### Washer (`GE Washer`)
 
@@ -77,9 +78,8 @@
 
 ### Oven (`GE Oven`)
 
-- **Automated Shabbos / Yom Tov Sabbath Mode:** Turn **ON** `GE Oven → Sabbath Mode` before Shabbos/Yom Tov and turn **OFF** after Havdalah alongside your refrigerator routine.
 
 - **Meat Probe Target Reached:** *If* `GE Oven → Meat Probe Temperature` is **Equal to or above `165°F`** → *Then* send a notification *"Roast has reached target temperature!"*
 
 - **Preheated Alert:** *If* `GE Oven → Upper Cavity Temperature` reaches **Equal to or above `350°F`** → *Then* notify *"Oven is preheated and ready."*
-
+- **Automated Shabbos / Yom Tov Sabbath Mode:** Turn **ON** `GE Oven → Sabbath Mode` before Shabbos/Yom Tov and turn **OFF** after Havdalah alongside your refrigerator routine.
