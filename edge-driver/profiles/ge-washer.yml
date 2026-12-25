@@ -1,0 +1,84 @@
+
+name: ge-washer
+
+components:
+
+  - id: main
+
+    label: Washer Status
+
+    capabilities:
+
+      - id: washerOperatingState
+
+        version: 1
+
+      - id: temperatureMeasurement
+
+        version: 1
+
+      - id: contactSensor
+
+        version: 1
+
+      - id: filterStatus
+
+        version: 1
+
+      - id: refresh
+
+        version: 1
+
+    categories:
+
+      - name: Washer
+
+  - id: power
+
+    label: Start / Stop Cycle
+
+    capabilities:
+
+      - id: switch
+
+        version: 1
+
+  - id: cycleinfo
+
+    label: Active Cycle & Detergent
+
+    capabilities:
+
+      - id: mode
+
+        version: 1
+
+  - id: tumblecare
+
+    label: TumbleCare
+
+    capabilities:
+
+      - id: switch
+
+        version: 1
+
+
+preferences:
+
+  - name: piIpOverride
+
+    title: Bridge IP Override (Optional)
+
+    description: Leave blank for automatic discovery, or enter Pi IP (e.g. 192.168.1.50)
+
+    required: false
+
+    preferenceType: string
+
+    definition:
+
+      stringType: text
+
+      default: ""
+

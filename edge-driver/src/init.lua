@@ -1,0 +1,498 @@
+
+local capabilities = require "st.capabilities"
+
+local Driver = require "st.driver"
+
+local cosock = require "cosock"
+
+local http = cosock.asyncify("socket.http")
+
+local socket = cosock.socket
+
+local ltn12 = require "ltn12"
+
+local json = require "st.json"
+
+
+
+local discovered_base = nil
+
+
+
+local function discover_pi_base()
+
+  local udp = socket.udp()
+
+  udp:settimeout(2)
+
+  local msearch = table.concat({
+
+    "M-SEARCH * HTTP/1.1",
+
+    "HOST: 239.255.255.250:1900",
+
+    "MAN: \"ssdp:discover\"",
+
+    "MX: 2",
+
+    "ST: urn:schemas-upnp-org:device:GESmartHQBridge:1",
+
+    "", ""
+
+  }, "\r\n")
+
+  udp:sendto(msearch, "239.255.255.250", 1900)
+
+  for _ = 1, 4 do
+
+    local data = udp:receive()
+
+    if data then
+
+      local loc = data:match("[Ll][Oo][Cc][Aa][Tt][Ii][Oo][Nn]:%s*(http://[^%s]+)")
+
+      if loc then
+
+        discovered_base = loc:gsub("/devices$", "")
+
+        break
+
+      end
+
+    else
+
+      break
+
+    end
+
+  end
+
+  udp:close()
+
+  return discovered_base
+
+end
+
+
+
+local function get_base_url(device)
+
+  if device and device.preferences and device.preferences.piIpOverride and device.preferences.piIpOverride ~= "" then
+
+    return "http://" .. device.preferences.piIpOverride .. ":5055"
+
+  end
+
+  if not discovered_base then
+
+    discover_pi_base()
+
+  end
+
+  return discovered_base
+
+end
+
+
+
+local function send_get(path, device)
+
+  local base = get_base_url(device)
+
+  if not base then return 0, "" end
+
+  local resp_body = {}
+
+  local _, code = http.request{
+
+    url = base .. path,
+
+    method = "GET",
+
+    sink = ltn12.sink.table(resp_body)
+
+  }
+
+  if code ~= 200 then
+
+    discovered_base = nil
+
+  end
+
+  return code, table.concat(resp_body)
+
+end
+
+
+
+local function poll_device(device)
+
+  local dtype = device.device_network_id:gsub("ge%-", "")
+
+  local code, body = send_get("/" .. dtype .. "/state", device)
+
+  if code == 200 and body and body ~= "" then
+
+    local ok, data = pcall(json.decode, body)
+
+    if ok and type(data) == "table" then
+
+      if dtype == "fridge" then
+
+        device:emit_event(data.sabbath_mode and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+
+        local open = (data.door and tostring(data.door):lower():find("open") ~= nil)
+
+        device:emit_event(open and capabilities.contactSensor.contact.open() or capabilities.contactSensor.contact.closed())
+
+        local bad_filter = (data.water_filter and (tostring(data.water_filter):upper():find("REPLACE") ~= nil or tostring(data.water_filter):upper():find("EXPIRED") ~= nil))
+
+        device:emit_event(bad_filter and capabilities.filterStatus.filterStatus.replace() or capabilities.filterStatus.filterStatus.normal())
+
+        if data.fridge_temp ~= nil then
+
+          device:emit_event(capabilities.temperatureMeasurement.temperature({ value = tonumber(data.fridge_temp), unit = "F" }))
+
+        end
+
+        if data.fridge_set ~= nil then
+
+          device:emit_event(capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = tonumber(data.fridge_set), unit = "F" }))
+
+        end
+
+        if device.profile.components.freezer then
+
+          if data.freezer_temp ~= nil then
+
+            device:emit_component_event(device.profile.components.freezer, capabilities.temperatureMeasurement.temperature({ value = tonumber(data.freezer_temp), unit = "F" }))
+
+          end
+
+          if data.freezer_set ~= nil then
+
+            device:emit_component_event(device.profile.components.freezer, capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = tonumber(data.freezer_set), unit = "F" }))
+
+          end
+
+        end
+
+        device:emit_component_event(device.profile.components.turbocool, data.turbo_cool and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+
+        device:emit_component_event(device.profile.components.turbofreeze, data.turbo_freeze and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+
+        device:emit_component_event(device.profile.components.iceboost, data.ice_boost and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+
+        device:emit_component_event(device.profile.components.icemaker, data.ice_maker and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+
+      elseif dtype == "washer" or dtype == "dryer" then
+
+        local st = tostring(data.state or "Off")
+
+        local running = (st == "Run" or st == "Running" or st == "Delay Run")
+
+        local paused = (st == "Pause" or st == "Paused")
+
+        if device.profile.components.power then device:emit_component_event(device.profile.components.power, running and capabilities.switch.switch.on() or capabilities.switch.switch.off()) end
+
+        local open = (data.door and tostring(data.door):upper():find("OPEN") ~= nil)
+
+        device:emit_event(open and capabilities.contactSensor.contact.open() or capabilities.contactSensor.contact.closed())
+
+        local sec = tonumber(data.seconds_remaining) or 0
+
+        local mins_val = (running and sec > 0) and math.ceil(sec / 60) or 999
+
+        if device.profile.components.main then
+
+          device:emit_component_event(device.profile.components.main, capabilities.temperatureMeasurement.temperature({ value = mins_val, unit = "F" }))
+
+        end
+
+        local cycle_label = tostring(data.cycle or "None")
+
+        if data.sub_cycle and data.sub_cycle ~= "None" and data.sub_cycle ~= "Cycle None" then
+
+          cycle_label = cycle_label .. " (" .. data.sub_cycle .. ")"
+
+        end
+
+        if dtype == "washer" and data.loads_left and tonumber(data.loads_left) >= 0 then
+
+          cycle_label = cycle_label .. " | " .. tostring(data.loads_left) .. " loads left"
+
+        end
+
+        if device.profile.components.cycleinfo then
+
+          device:emit_component_event(device.profile.components.cycleinfo, capabilities.mode.supportedModes({cycle_label}))
+
+          device:emit_component_event(device.profile.components.cycleinfo, capabilities.mode.mode(cycle_label))
+
+        end
+
+
+        if dtype == "washer" then
+
+          local m_state = running and "run" or (paused and "pause" or "stop")
+
+          device:emit_event(capabilities.washerOperatingState.machineState(m_state))
+
+          local job = data.end_of_cycle and "finished" or (running and "wash" or "none")
+
+          device:emit_event(capabilities.washerOperatingState.washerJobState(job))
+
+          if data.completion_time then
+
+            device:emit_event(capabilities.washerOperatingState.completionTime(data.completion_time))
+
+          end
+
+          local low_det = (data.tank_status and (tostring(data.tank_status):upper():find("LOW") ~= nil or tostring(data.tank_status):upper():find("EMPTY") ~= nil))
+
+          device:emit_event(low_det and capabilities.filterStatus.filterStatus.replace() or capabilities.filterStatus.filterStatus.normal())
+
+          if device.profile.components.tumblecare then
+
+            device:emit_component_event(device.profile.components.tumblecare, data.tumblecare and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+
+          end
+
+        else
+
+          local m_state = running and "run" or (paused and "pause" or "stop")
+
+          device:emit_event(capabilities.dryerOperatingState.machineState(m_state))
+
+          local job = data.end_of_cycle and "finished" or (running and "drying" or "none")
+
+          device:emit_event(capabilities.dryerOperatingState.dryerJobState(job))
+
+          if data.completion_time then
+
+            device:emit_event(capabilities.dryerOperatingState.completionTime(data.completion_time))
+
+          end
+
+        end
+
+      elseif dtype == "oven" then
+
+        if device.profile.components.sabbath then
+
+          device:emit_component_event(device.profile.components.sabbath, data.sabbath_mode and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+
+        end
+
+        device:emit_event(capabilities.temperatureMeasurement.temperature({ value = tonumber(data.upper_temp) or 0, unit = "F" }))
+
+        local um = tostring(data.upper_mode or "Off")
+
+        device:emit_event(capabilities.mode.supportedModes({um}))
+
+        device:emit_event(capabilities.mode.mode(um))
+
+        if device.profile.components.lower then
+
+          device:emit_component_event(device.profile.components.lower, capabilities.temperatureMeasurement.temperature({ value = tonumber(data.lower_temp) or 0, unit = "F" }))
+
+          local lm = tostring(data.lower_mode or "Off")
+
+          device:emit_component_event(device.profile.components.lower, capabilities.mode.supportedModes({lm}))
+
+          device:emit_component_event(device.profile.components.lower, capabilities.mode.mode(lm))
+
+        end
+
+        if device.profile.components.probe then
+
+          device:emit_component_event(device.profile.components.probe, capabilities.temperatureMeasurement.temperature({ value = tonumber(data.probe_temp) or 0, unit = "F" }))
+
+        end
+
+      end
+
+    end
+
+  end
+
+end
+
+
+
+local function handle_switch(driver, device, command)
+
+  local dtype = device.device_network_id:gsub("ge%-", "")
+
+  local comp = command.component or "main"
+
+  local state = command.command
+
+  local path = nil
+
+
+
+  if dtype == "fridge" then
+
+    if comp == "sabbath" then path = "/fridge/sabbath/" .. state
+
+    else path = "/fridge/" .. comp .. "/" .. state end
+
+  elseif dtype == "washer" then
+
+    if comp == "power" then path = (state == "on") and "/washer/start" or "/washer/stop"
+
+    else path = "/washer/" .. comp .. "/" .. state end
+
+  elseif dtype == "dryer" then
+
+    if comp == "power" then path = (state == "on") and "/dryer/start" or "/dryer/stop"
+
+    else path = "/dryer/" .. comp .. "/" .. state end
+
+  elseif dtype == "oven" then
+
+    path = "/oven/sabbath/" .. state
+
+  end
+
+
+
+  if path then
+
+    local code = send_get(path, device)
+
+    if code == 200 then
+
+      local ev = (state == "on") and capabilities.switch.switch.on() or capabilities.switch.switch.off()
+
+      if comp == "main" then device:emit_event(ev)
+
+      else device:emit_component_event(device.profile.components[comp], ev) end
+
+    end
+
+  end
+
+end
+
+
+
+local function handle_setpoint(driver, device, command)
+
+  local comp = command.component or "main"
+
+  local deg = math.floor(tonumber(command.args.setpoint) + 0.5)
+
+  local zone = (comp == "freezer") and "freezer" or "fridge"
+
+  local code = send_get("/fridge/temp/" .. zone .. "/" .. tostring(deg), device)
+
+  if code == 200 then
+
+    local ev = capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = deg, unit = "F" })
+
+    if comp == "main" then device:emit_event(ev)
+
+    else device:emit_component_event(device.profile.components[comp], ev) end
+
+  end
+
+end
+
+
+
+local function discovery_handler(driver, opts, should_continue)
+
+  local code, body = discover_pi_base(); send_get("/devices", nil)
+
+  if code == 200 and body and body ~= "" then
+
+    local ok, devices = pcall(json.decode, body)
+
+    if ok and type(devices) == "table" then
+
+      for _, d in ipairs(devices) do
+
+        driver:try_create_device({
+
+          type = "LAN",
+
+          device_network_id = d.id,
+
+          label = d.label,
+
+          profile = d.profile,
+
+          manufacturer = "GE Appliances",
+
+          model = d.mac or d.profile,
+
+          vendor_provided_label = d.label
+
+        })
+
+      end
+
+    end
+
+  end
+
+end
+
+
+
+local function device_init(driver, device)
+
+  poll_device(device)
+
+  device.thread:call_on_schedule(5, function()
+
+    poll_device(device)
+
+  end, "poll_timer")
+
+end
+
+
+
+local ge_driver = Driver("ge-smarthq-lan", {
+
+  discovery = discovery_handler,
+
+  lifecycle_handlers = {
+
+    init = device_init,
+
+  },
+
+  capability_handlers = {
+
+    [capabilities.switch.ID] = {
+
+      [capabilities.switch.commands.on.NAME] = handle_switch,
+
+      [capabilities.switch.commands.off.NAME] = handle_switch,
+
+    },
+
+    [capabilities.thermostatCoolingSetpoint.ID] = {
+
+      [capabilities.thermostatCoolingSetpoint.commands.setCoolingSetpoint.NAME] = handle_setpoint,
+
+    },
+
+    [capabilities.refresh.ID] = {
+
+      [capabilities.refresh.commands.refresh.NAME] = function(driver, device) poll_device(device) end,
+
+    }
+
+  }
+
+})
+
+
+
+ge_driver:run()
+
