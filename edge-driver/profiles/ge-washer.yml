@@ -13,6 +13,10 @@ components:
 
         version: 1
 
+      - id: yellowdrum27443.remoteStartStatus
+
+        version: 1
+
       - id: yellowdrum27443.cycleStatus
 
         version: 1
@@ -40,16 +44,6 @@ components:
     categories:
 
       - name: Washer
-
-  - id: remotestart
-
-    label: Remote Start (Required to Start)
-
-    capabilities:
-
-      - id: yellowdrum27443.remoteStartStatus
-
-        version: 1
 
   - id: cycleinfo
 
