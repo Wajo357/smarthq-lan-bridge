@@ -13,7 +13,7 @@ components:
 
         version: 1
 
-      - id: illuminanceMeasurement
+      - id: yellowdrum27443.minutesRemaining
 
         version: 1
 
@@ -69,14 +69,13 @@ components:
 
         version: 1
 
-
 preferences:
 
   - name: piIpOverride
 
     title: Bridge IP Override (Optional)
 
-    description: Leave blank for automatic discovery, or enter Pi IP (e.g. 192.168.1.50)
+    description: Leave blank for automatic discovery, or enter Pi IP
 
     required: false
 

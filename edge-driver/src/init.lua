@@ -1,6 +1,10 @@
 
 local capabilities = require "st.capabilities"
 
+local mins_cap = capabilities["yellowdrum27443.minutesRemaining"]
+
+local det_cap = capabilities["yellowdrum27443.detergentLoads"]
+
 local Driver = require "st.driver"
 
 local cosock = require "cosock"
@@ -205,7 +209,7 @@ local function poll_device(device)
 
         if device.profile.components.main then
 
-          device:emit_component_event(device.profile.components.main, capabilities.illuminanceMeasurement.illuminance(mins_val))
+          device:emit_event(mins_cap.minutes({ value = mins_val, unit = "min" }))
 
         end
 
@@ -219,7 +223,7 @@ local function poll_device(device)
 
         if dtype == "washer" and data.loads_left and tonumber(data.loads_left) >= 0 then
 
-          cycle_label = cycle_label .. " | " .. tostring(data.loads_left) .. " loads left"
+          device:emit_event(det_cap.loads({ value = tonumber(data.loads_left), unit = "loads" }))
 
         end
 
