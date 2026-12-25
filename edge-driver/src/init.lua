@@ -244,11 +244,9 @@ local function poll_device(device)
 
         if dtype == "washer" then
 
-          if data.loads_left and tonumber(data.loads_left) >= 0 then
+          local l_val = (data.loads_left and tonumber(data.loads_left) >= 0) and tonumber(data.loads_left) or 0
 
-            device:emit_event(det_cap.loads({ value = tonumber(data.loads_left), unit = "loads" }))
-
-          end
+          device:emit_event(det_cap.loads({ value = l_val, unit = "loads" }))
 
           local low_det = (data.tank_status and (tostring(data.tank_status):upper():find("LOW") ~= nil or tostring(data.tank_status):upper():find("EMPTY") ~= nil))
 
