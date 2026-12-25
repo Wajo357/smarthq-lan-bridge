@@ -18,7 +18,7 @@ local det_cap = capabilities["yellowdrum27443.detergentLoads"]
 
 local fsp_cap = capabilities["yellowdrum27443.freezerTarget"]
 local cname_cap = capabilities["yellowdrum27443.cycleName"]
-local rstart_cap = capabilities["yellowdrum27443.remoteStart"]
+local rstart_cap = capabilities["yellowdrum27443.remoteStartStatus"]
 
 local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 

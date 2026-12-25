@@ -39,7 +39,7 @@ components:
 
     capabilities:
 
-      - id: yellowdrum27443.remoteStart
+      - id: yellowdrum27443.remoteStartStatus
 
         version: 1
 
