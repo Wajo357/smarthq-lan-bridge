@@ -1,0 +1,91 @@
+
+name: ge-dryer-v7
+
+components:
+
+  - id: main
+
+    label: Dryer
+
+    capabilities:
+
+      - id: switch
+
+        version: 1
+
+      - id: yellowdrum27443.remoteStartStatus
+
+        version: 1
+
+      - id: yellowdrum27443.cycleStatus
+
+        version: 1
+
+      - id: yellowdrum27443.clothingInside
+
+        version: 1
+
+      - id: yellowdrum27443.minutesRemaining
+
+        version: 1
+
+      - id: contactSensor
+
+        version: 1
+
+      - id: refresh
+
+        version: 1
+
+    categories:
+
+      - name: Dryer
+
+  - id: cycleinfo
+
+    label: Active Cycle
+
+    capabilities:
+
+      - id: yellowdrum27443.cycleName
+
+        version: 1
+
+  - id: tumble
+
+    label: Extended Tumble
+
+    capabilities:
+
+      - id: switch
+
+        version: 1
+
+  - id: dampalert
+
+    label: Damp Alert
+
+    capabilities:
+
+      - id: switch
+
+        version: 1
+
+preferences:
+
+  - name: piIpOverride
+
+    title: Bridge IP Override (Optional)
+
+    description: Leave blank for automatic discovery, or enter Pi IP
+
+    required: false
+
+    preferenceType: string
+
+    definition:
+
+      stringType: text
+
+      default: ""
+
