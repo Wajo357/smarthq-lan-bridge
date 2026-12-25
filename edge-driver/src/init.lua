@@ -4,6 +4,7 @@ local capabilities = require "st.capabilities"
 local mins_cap = capabilities["yellowdrum27443.minutesRemaining"]
 
 local det_cap = capabilities["yellowdrum27443.detergentLoads"]
+local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 local fsp_cap = capabilities["yellowdrum27443.freezerSetpoint"]
 
 local Driver = require "st.driver"
@@ -231,6 +232,10 @@ local function poll_device(device)
           device:emit_event(det_cap.loads({ value = tonumber(data.loads_left), unit = "loads" }))
 
         end
+
+        local c_stat = data.end_of_cycle and "Finished" or (running and "Running" or (paused and "Paused" or "Idle"))
+
+        device:emit_event(status_cap.status(c_stat))
 
         local status_label = data.end_of_cycle and "Finished" or (cycle_label .. " (" .. st .. ")")
 
