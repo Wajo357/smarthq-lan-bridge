@@ -141,6 +141,10 @@ local function poll_device(device)
 
     if ok and type(data) == "table" then
 
+      device:set_field("fail_count", 0)
+
+      device:online()
+
       if dtype == "fridge" then
 
         device:emit_event(data.sabbath_mode and capabilities.switch.switch.on() or capabilities.switch.switch.off())
@@ -314,7 +318,19 @@ local function poll_device(device)
 
         end
 
-      end
+      en      end
+
+    end
+
+  else
+
+    local fails = (device:get_field("fail_count") or 0) + 1
+
+    device:set_field("fail_count", fails)
+
+    if fails >= 3 then
+
+      device:offline()
 
     end
 
