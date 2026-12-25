@@ -36,3 +36,22 @@
 - Washer/Dryer Start switch turns on then immediately turns off: User must press the physical 'Remote Start' button on the appliance panel before triggering Start remotely.
 - Older Raspberry Pi OS (Python 3.7 Buster): install.sh automatically pins gehomesdk==0.5.41 for Python 3.7 compatibility and uses latest gehomesdk on Python 3.9+.
 - MFA login prompt on web UI: Sign into SmartHQ mobile app once or disable mandatory 2FA if GE blocks automated OAuth redirect; refresh token is stored locally in ge_tokens.json.
+
+
+
+## 6. Project Requirements & Design Specification
+
+- **Hub Device Limit Consolidation:** Pack each physical appliance into 1 multi-component SmartThings device (Fridge, Washer, Dryer, Oven) instead of separate virtual devices.
+
+- **Local LAN Architecture & Zero-Config Discovery:** Python Flask/asyncio bridge on port 5055 (`gehomesdk`) with SSDP multicast discovery (`239.255.255.250:1900`), optional static IP override, and browser-based SmartHQ login (`http://<pi-ip>:5055`).
+
+- **Unofficial Community Framing:** Labeled as an unofficial community project ("as-is" under MIT License) with Sabbath Mode placed cleanly at the bottom of Fridge/Oven screens.
+
+- **Refrigerator (`ge-fridge`):** Actual internal air temperatures (`CURRENT_TEMPERATURE`) for Fridge & Freezer, Fridge setpoint (`thermostatCoolingSetpoint`), custom Freezer setpoint (`-6F` to `6F`), door sensor, water filter status, Turbo Cool/Freeze, Ice Boost, Freezer Ice Maker, and Sabbath Mode.
+
+- **Washer (`ge-washer`) & Dryer (`ge-dryer`):** Icon dims gray when stopped and lights up when running; label clarifies physical Remote Start button is needed to start (`Start (Remote Button Needed) / Stop`); Routine-triggerable `cycleStatus` enum (`Idle`, `Running`, `Paused`, `Finished`) + `Active Cycle & Status` readout; custom numeric `minutesRemaining` (`min`, defaulting to `999` when idle) and `detergentLoads` (`loads`) triggers; door sensor, low-detergent alert, TumbleCare, Extended Tumble, and Damp Alert.
+
+- **Oven (`ge-oven`):** Future-proof profile with upper/lower cavity temps and modes, meat probe temp, and Sabbath Mode.
+
+- **Dynamic Discovery & Offline Health Tracking:** `/devices` only returns appliances registered on the user's SmartHQ account (deleted devices stay deleted; new ones appear on scan). Poll every 5s; return HTTP 503 if SmartHQ cloud disconnects and mark devices Offline in SmartThings after 3 failed polls (~15s).
+
