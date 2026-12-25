@@ -5,9 +5,13 @@ components:
 
   - id: main
 
-    label: Washer Status
+    label: Washer
 
     capabilities:
+
+      - id: switch
+
+        version: 1
 
       - id: washerOperatingState
 
@@ -36,16 +40,6 @@ components:
     categories:
 
       - name: Washer
-
-  - id: power
-
-    label: Start / Stop Cycle
-
-    capabilities:
-
-      - id: switch
-
-        version: 1
 
   - id: cycleinfo
 

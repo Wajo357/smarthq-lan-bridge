@@ -201,7 +201,7 @@ local function poll_device(device)
 
         local paused = (st == "Pause" or st == "Paused")
 
-        if device.profile.components.power then device:emit_component_event(device.profile.components.power, running and capabilities.switch.switch.on() or capabilities.switch.switch.off()) end
+        device:emit_event(running and capabilities.switch.switch.on() or capabilities.switch.switch.off())
 
         local open = (data.door and tostring(data.door):upper():find("OPEN") ~= nil)
 
@@ -360,13 +360,13 @@ local function handle_switch(driver, device, command)
 
   elseif dtype == "washer" then
 
-    if comp == "power" then path = (state == "on") and "/washer/start" or "/washer/stop"
+    if comp == "main" then path = (state == "on") and "/washer/start" or "/washer/stop"
 
     else path = "/washer/" .. comp .. "/" .. state end
 
   elseif dtype == "dryer" then
 
-    if comp == "power" then path = (state == "on") and "/dryer/start" or "/dryer/stop"
+    if comp == "main" then path = (state == "on") and "/dryer/start" or "/dryer/stop"
 
     else path = "/dryer/" .. comp .. "/" .. state end
 

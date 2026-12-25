@@ -97,6 +97,10 @@ components:
 
         version: 1
 
+    categories:
+
+      - name: Switch
+
 preferences:
 
   - name: piIpOverride

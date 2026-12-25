@@ -5,9 +5,13 @@ components:
 
   - id: main
 
-    label: Dryer Status
+    label: Dryer
 
     capabilities:
+
+      - id: switch
+
+        version: 1
 
       - id: dryerOperatingState
 
@@ -28,16 +32,6 @@ components:
     categories:
 
       - name: Dryer
-
-  - id: power
-
-    label: Start / Stop Cycle
-
-    capabilities:
-
-      - id: switch
-
-        version: 1
 
   - id: cycleinfo
 
