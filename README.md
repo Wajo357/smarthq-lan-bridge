@@ -6,7 +6,7 @@
 - **Consolidated Multi-Component Devices:** One SmartThings device per appliance.
 - **Zero-Config Discovery:** Automatic SSDP discovery + optional static IP override.
 - **Fridge:** Live fridge & freezer temps, setpoints, door sensor, water filter status, Turbo Cool/Freeze, Ice Boost, Ice Maker, and Sabbath Mode.
-- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, SmartDispense level, Extended Tumble, and Remote Start/Stop. TumbleCare and Damp Alert are shown but can't be switched, because the GE SDK only reads them. Extended Tumble needs Python 3.10 or newer on the Pi for the same reason.
+- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, persistent **Clothing Inside** state sensor (`Yes` after a cycle runs; it stays `Yes` until the door is opened after the cycle stops), live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) directly below the On/Off switch, SmartDispense level, Extended Tumble, and Remote Start/Stop. TumbleCare and Damp Alert are shown but can't be switched, because the GE SDK only reads them. Extended Tumble needs Python 3.10 or newer on the Pi for the same reason.
 - **Oven:** Upper & lower cavity temps, cook modes, meat probe temp, and Sabbath Mode.
 
 ## Setup
@@ -59,7 +59,7 @@
 
 - **Cycle Finished Alert:** *If* `GE Washer → Cycle Status → Finished` → *Then* announce on smart speakers *"Washing machine is done."*
 
-- **Prevent Forgotten Wet Clothes Reminder:** *If* `GE Washer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **30 minutes**) → *Then* send a reminder to move clothes to the dryer.
+- **Prevent Forgotten Wet Clothes:** *If* `GE Washer → Cycle Status → Finished` **AND** `Clothing Inside` is `Yes` for **30 minutes** → *Then* turn **ON** `TumbleCare` and send a reminder to move clothes to the dryer. TumbleCare is currently read-only through the GE SDK, so that action is unavailable unless the integration gains write support; the reminder condition is usable now.
 
 - **Low SmartDispense Detergent Alert:** *If* `GE Washer → Detergent Remaining` is **Equal to or below `4 loads`** (or `Filter Status → Replace`) → *Then* send a reminder to refill the detergent reservoir.
 
@@ -69,7 +69,7 @@
 
 ### Dryer (`GE Dryer`)
 
-- **Wrinkle-Free Extended Tumble:** *If* `GE Dryer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **10 minutes**) → *Then* turn **ON** `GE Dryer → Extended Tumble`.
+- **Prevent Wrinkled Dry Clothes:** *If* `GE Dryer → Cycle Status → Finished` **AND** `Clothing Inside` is `Yes` for **15 minutes** → *Then* turn **ON** `GE Dryer → Extended Tumble` and send a reminder to unload the dryer.
 
 - **Damp Alert Notification:** Enable `Damp Alert` on the dryer's own panel so you can pull out dress shirts or delicate items before full heat completes.
 

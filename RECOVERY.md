@@ -51,7 +51,7 @@ POST requests need an `X-Bridge-Token` header: any value, or the one in `bridge.
 
 - **Refrigerator (`ge-fridge`):** Actual internal air temperatures (`CURRENT_TEMPERATURE`) for Fridge & Freezer, Fridge setpoint (`thermostatCoolingSetpoint`), custom Freezer setpoint (`-6F` to `6F`), door sensor, water filter status, Turbo Cool/Freeze, Ice Boost, Freezer Ice Maker, and Sabbath Mode.
 
-- **Washer (`ge-washer`) & Dryer (`ge-dryer`):** Icon dims gray when stopped and lights up when running; label clarifies physical Remote Start button is needed to start (`Start (Remote Button Needed) / Stop`); Routine-triggerable `cycleStatus` enum (`Idle`, `Running`, `Paused`, `Finished`) + `Active Cycle & Status` readout; custom numeric `minutesRemaining` (`min`, defaulting to `999` when idle) and `detergentLoads` (`loads`) triggers; door sensor, low-detergent alert, TumbleCare, Extended Tumble, and Damp Alert.
+- **Washer (`ge-washer`) & Dryer (`ge-dryer`):** Icon dims gray when stopped and lights up when running; label clarifies physical Remote Start button is needed to start (`Start (Remote Button Needed) / Stop`); live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) appears directly below the On/Off switch; Routine-triggerable `cycleStatus` enum (`Idle`, `Running`, `Paused`, `Finished`) + `Active Cycle & Status` readout; persistent **Clothing Inside** sensor reports `Yes` when a cycle runs and stays `Yes` until the door is opened after the cycle stops; custom numeric `minutesRemaining` (`min`, defaulting to `999` when idle) and `detergentLoads` (`loads`) triggers; door sensor, low-detergent alert, TumbleCare, Extended Tumble, and Damp Alert.
 
 - **Oven (`ge-oven`):** Future-proof profile with upper/lower cavity temps and modes, meat probe temp, and Sabbath Mode.
 
@@ -91,7 +91,7 @@ POST requests need an `X-Bridge-Token` header: any value, or the one in `bridge.
 
 - **Cycle Finished Alert:** *If* `GE Washer → Cycle Status → Finished` → *Then* announce on smart speakers *"Washing machine is done."*
 
-- **Prevent Forgotten Wet Clothes Reminder:** *If* `GE Washer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **30 minutes**) → *Then* send a reminder to move clothes to the dryer.
+- **Prevent Forgotten Wet Clothes:** *If* `GE Washer → Cycle Status → Finished` **AND** `Clothing Inside` is `Yes` for **30 minutes** → *Then* turn **ON** `TumbleCare` and send a reminder to move clothes to the dryer. TumbleCare is currently read-only through the GE SDK, so that action is unavailable unless the integration gains write support; the reminder condition is usable now.
 
 - **Low SmartDispense Detergent Alert:** *If* `GE Washer → Detergent Remaining` is **Equal to or below `4 loads`** (or `Filter Status → Replace`) → *Then* send a reminder to refill the detergent reservoir.
 
@@ -101,7 +101,7 @@ POST requests need an `X-Bridge-Token` header: any value, or the one in `bridge.
 
 ### Dryer (`GE Dryer`)
 
-- **Wrinkle-Free Extended Tumble:** *If* `GE Dryer → Cycle Status → Finished` **AND** `Contact Sensor → Closed` (stays closed for **10 minutes**) → *Then* turn **ON** `GE Dryer → Extended Tumble`.
+- **Prevent Wrinkled Dry Clothes:** *If* `GE Dryer → Cycle Status → Finished` **AND** `Clothing Inside` is `Yes` for **15 minutes** → *Then* turn **ON** `GE Dryer → Extended Tumble` and send a reminder to unload the dryer.
 
 - **Damp Alert Notification:** Enable `Damp Alert` on the dryer's own panel so you can pull out dress shirts or delicate items before full heat completes.
 
