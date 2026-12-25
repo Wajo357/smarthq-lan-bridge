@@ -1,0 +1,44 @@
+name: ge-washer-v6
+components:
+  - id: main
+    label: Washer
+    capabilities:
+      - id: switch
+        version: 1
+      - id: yellowdrum27443.remoteStartStatus
+        version: 1
+      - id: yellowdrum27443.cycleStatus
+        version: 1
+      - id: yellowdrum27443.clothingInside
+        version: 1
+      - id: yellowdrum27443.minutesRemaining
+        version: 1
+      - id: yellowdrum27443.detergentLoads
+        version: 1
+      - id: contactSensor
+        version: 1
+      - id: filterStatus
+        version: 1
+      - id: refresh
+        version: 1
+    categories:
+      - name: Washer
+  - id: cycleinfo
+    label: Active Cycle
+    capabilities:
+      - id: yellowdrum27443.cycleName
+        version: 1
+  - id: tumblecare
+    label: TumbleCare
+    capabilities:
+      - id: switch
+        version: 1
+preferences:
+  - name: piIpOverride
+    title: Bridge IP Override (Optional)
+    description: Leave blank for automatic discovery, or enter Pi IP
+    required: false
+    preferenceType: string
+    definition:
+      stringType: text
+      default: ""
