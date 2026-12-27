@@ -6,7 +6,7 @@
 - **Consolidated Multi-Component Devices:** One SmartThings device per appliance.
 - **Zero-Config Discovery:** Automatic SSDP discovery + optional static IP override.
 - **Fridge:** Live fridge & freezer temps, setpoints, door sensor, water filter status, Turbo Cool/Freeze, Ice Boost, Ice Maker, and Sabbath Mode.
-- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, persistent **Clothing Inside *(Empty-drum maintenance cycles such as `Ultra Fresh Vent`, `Smart Vent`, `Basket Clean`, `Tub Clean`, `Self Clean`, and `Drum Clean` do not falsely set `Clothing Inside` to `Yes`.)*** state sensor (`Yes` after a cycle runs; it stays `Yes` until the door is opened after the cycle stops), live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) directly below the On/Off switch, SmartDispense level, Extended Tumble, and Remote Start/Stop. TumbleCare and Damp Alert are shown but can't be switched, because the GE SDK only reads them. Extended Tumble needs Python 3.10 or newer on the Pi for the same reason.
+- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, **Drum Light (Auto-Off)** switch (turns on the interior drum LED; automatically turns off after ~2–3 minutes per GE firmware), built-in **Unloaded Reminder** (`Idle` / `Needs Unloading!`) with configurable **Repeat Interval** (`Off (Paused)`, `Every 5/10/15/30/60 min` — adjustable by SmartThings Location Mode), persistent **Clothing Inside *(Empty-drum maintenance cycles such as `Ultra Fresh Vent`, `Smart Vent`, `Basket Clean`, `Tub Clean`, `Self Clean`, and `Drum Clean` do not falsely set `Clothing Inside` to `Yes`.)*** state sensor (`Yes` after a cycle runs; it stays `Yes` until the door is opened after the cycle stops), live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) directly below the On/Off switch, SmartDispense level, Extended Tumble, and Remote Start/Stop. TumbleCare and Damp Alert are shown but can't be switched, because the GE SDK only reads them. Extended Tumble needs Python 3.10 or newer on the Pi for the same reason.
 - **Oven:** Upper & lower cavity temps, cook modes, meat probe temp, and Sabbath Mode.
 
 ## Setup
@@ -59,6 +59,9 @@
 
 - **Cycle Finished Alert:** *If* `GE Washer → Cycle Status → Finished` → *Then* announce on smart speakers *"Washing machine is done."*
 
+- **Mode-Aware Unloaded Laundry Reminders (No Virtual Timer Switches Needed):**
+  - *Alert Routine:* **If** GE Washer (or GE Dryer) → *Unloaded Reminder* → **Needs Unloading!** → **Then** send a push notification, smart speaker announcement, or flash a Govee light (`Alert Flash (Green)`).
+  - *Mode-Aware Speed:* **If** SmartThings Location Mode changes to **Home** → **Then** set GE Washer & Dryer *Repeat Interval* to **Every 15 min** (and set *Repeat Interval* to **Off (Paused)** when Location Mode changes to **Night** or **Away**).
 - **Prevent Forgotten Wet Clothes:** *If* `GE Washer → Cycle Status → Finished` **AND** `Clothing Inside` is `Yes` for **30 minutes** → *Then* turn **ON** `TumbleCare` and send a reminder to move clothes to the dryer. TumbleCare is currently read-only through the GE SDK, so that action is unavailable unless the integration gains write support; the reminder condition is usable now.
 
 - **Low SmartDispense Detergent Alert:** *If* `GE Washer → Detergent Remaining` is **Equal to or below `4 loads`** (or `Filter Status → Replace`) → *Then* send a reminder to refill the detergent reservoir.

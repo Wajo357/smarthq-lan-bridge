@@ -361,6 +361,10 @@ local function poll_device(device)
 
           end
 
+          if device.profile.components.drumlight then
+            device:emit_component_event(device.profile.components.drumlight, data.interior_light and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+          end
+
         else
 
           if device.profile.components.tumble then
@@ -373,6 +377,10 @@ local function poll_device(device)
 
             device:emit_component_event(device.profile.components.dampalert, data.damp_alert and capabilities.switch.switch.on() or capabilities.switch.switch.off())
 
+          end
+
+          if device.profile.components.drumlight then
+            device:emit_component_event(device.profile.components.drumlight, data.interior_light and capabilities.switch.switch.on() or capabilities.switch.switch.off())
           end
 
         end
