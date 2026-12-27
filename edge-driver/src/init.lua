@@ -53,8 +53,15 @@ local function process_laundry_reminder(device, is_finished, has_clothes)
 end
 
 local function handle_reminder_interval(_driver, device, command)
-  local raw = (command.args and (command.args.interval or command.args.value or command.args[1])) or "15"
-  local mins = math.max(0, math.floor(tonumber(raw) or 15))
+  local raw = nil
+  if type(command) == "table" and type(command.args) == "table" then
+    raw = command.args.interval or command.args.value or command.args[1]
+    if raw == nil then
+      for _, v in pairs(command.args) do raw = v; break end
+    end
+  end
+  local num = tonumber(tostring(raw or "15"):match("%d+")) or 15
+  local mins = math.max(0, math.floor(num))
   device:set_field("rem_interval_min", mins, { persist = true })
   device:emit_event(rem_cap.reminderInterval(tostring(mins)))
   if mins == 0 then
@@ -62,6 +69,7 @@ local function handle_reminder_interval(_driver, device, command)
     device:set_field("rem_last_alert_ts", nil)
     device:emit_event(rem_cap.reminderAlert("Idle"))
   end
+end
 end
 
 local function discover_pi_base()
