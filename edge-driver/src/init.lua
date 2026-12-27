@@ -327,6 +327,13 @@ local function poll_device(device)
         device:set_field("clothes_inside", has_clothes, { persist = true })
 
         device:emit_event(clothes_cap.clothingInside(has_clothes and "Yes" or "No"))
+        if not device:get_field("rem_initialized") then
+          local saved_mins = tonumber(device:get_field("rem_interval_min")) or 15
+          device:set_field("rem_interval_min", saved_mins, { persist = true })
+          device:set_field("rem_initialized", true)
+          device:emit_event(rem_cap.reminderInterval(tostring(saved_mins)))
+          device:emit_event(rem_cap.reminderAlert("Idle"))
+        end
         process_laundry_reminder(device, (c_stat == "Finished"), has_clothes)
 
 
@@ -601,7 +608,10 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
     [capabilities.refresh.ID] = {
 
-      [capabilities.refresh.commands.refresh.NAME] = function(_driver, device) poll_device(device) end,
+      [capabilities.refresh.commands.refresh.NAME] = function(_driver, device)
+        device:set_field("rem_initialized", false)
+        poll_device(device)
+      end,
 
     }
 
