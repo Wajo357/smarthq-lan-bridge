@@ -1,4 +1,4 @@
-name: ge-washer-v6
+name: ge-washer-v7
 components:
   - id: main
     label: Washer
@@ -51,3 +51,7 @@ preferences:
     definition:
       stringType: text
       default: ""
+metadata:
+  deviceType: Washer
+  ocfDeviceType: oic.d.washer
+  deviceTypeId: Washer

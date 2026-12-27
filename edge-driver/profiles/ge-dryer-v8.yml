@@ -1,4 +1,4 @@
-name: ge-dryer-v7
+name: ge-dryer-v8
 components:
   - id: main
     label: Dryer
@@ -52,3 +52,7 @@ preferences:
     definition:
       stringType: text
       default: ""
+metadata:
+  deviceType: Dryer
+  ocfDeviceType: oic.d.dryer
+  deviceTypeId: Dryer
