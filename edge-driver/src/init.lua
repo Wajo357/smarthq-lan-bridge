@@ -70,7 +70,6 @@ local function handle_reminder_interval(_driver, device, command)
     device:emit_event(rem_cap.reminderAlert("Idle"))
   end
 end
-end
 
 local function discover_pi_base()
 
