@@ -23,6 +23,7 @@ local rstart_cap = capabilities["yellowdrum27443.remoteStartStatus"]
 local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 local clothes_cap = capabilities["yellowdrum27443.clothingInside"]
 local rem_cap = capabilities["yellowdrum27443.laundryReminder"]
+local rem_int_cap = capabilities["yellowdrum27443.laundryReminderInterval"]
 
 local discovered_base = nil
 
@@ -63,7 +64,7 @@ local function handle_reminder_interval(_driver, device, command)
   local num = tonumber(tostring(raw or "15"):match("%d+")) or 15
   local mins = math.max(0, math.floor(num))
   device:set_field("rem_interval_min", mins, { persist = true })
-  device:emit_event(rem_cap.reminderInterval(tostring(mins)))
+  device:emit_event(rem_int_cap.reminderInterval(tostring(mins)))
   if mins == 0 then
     device:set_field("rem_active", false)
     device:set_field("rem_last_alert_ts", nil)
@@ -316,9 +317,14 @@ local function poll_device(device)
     local rs_txt = data.remote_start and "Ready (Armed)" or "Not Armed (Press on Machine)"
     device:emit_event(rstart_cap.remoteStart(rs_txt))
         if device.profile.components.cycleinfo then
-
-          device:emit_component_event(device.profile.components.cycleinfo, cname_cap.cycleName(cycle_label))
-
+          local anim_label = cycle_label
+          if running then
+            local frames = { "●○○", "○●○", "○○●" }
+            local step = ((device:get_field("anim_step") or 0) % 3) + 1
+            device:set_field("anim_step", step)
+            anim_label = cycle_label .. "  " .. frames[step]
+          end
+          device:emit_component_event(device.profile.components.cycleinfo, cname_cap.cycleName(anim_label))
         end
 
         local has_clothes = device:get_field("clothes_inside") or false
@@ -334,11 +340,13 @@ local function poll_device(device)
         device:set_field("clothes_inside", has_clothes, { persist = true })
 
         device:emit_event(clothes_cap.clothingInside(has_clothes and "Yes" or "No"))
-        if not device:get_field("rem_initialized") then
-          local saved_mins = tonumber(device:get_field("rem_interval_min")) or 15
-          device:set_field("rem_interval_min", saved_mins, { persist = true })
-          device:set_field("rem_initialized", true)
-          device:emit_event(rem_cap.reminderInterval(tostring(saved_mins)))
+        local saved_mins = tonumber(device:get_field("rem_interval_min"))
+        if saved_mins == nil then
+          saved_mins = 15
+          device:set_field("rem_interval_min", 15, { persist = true })
+        end
+        device:emit_event(rem_int_cap.reminderInterval(tostring(saved_mins)))
+        if not device:get_field("rem_active") then
           device:emit_event(rem_cap.reminderAlert("Idle"))
         end
         process_laundry_reminder(device, (c_stat == "Finished"), has_clothes)
@@ -575,7 +583,7 @@ local function device_init(_driver, device)
   device:try_update_metadata({ profile = target_prof })
   if dtype == "washer" or dtype == "dryer" then
     local saved_mins = tonumber(device:get_field("rem_interval_min")) or 15
-    device:emit_event(rem_cap.reminderInterval(tostring(saved_mins)))
+    device:emit_event(rem_int_cap.reminderInterval(tostring(saved_mins)))
     device:emit_event(rem_cap.reminderAlert("Idle"))
   end
 
@@ -617,8 +625,8 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
     },
 
-    [rem_cap.ID] = {
-      [rem_cap.commands.setReminderInterval.NAME] = handle_reminder_interval,
+    [rem_int_cap.ID] = {
+      [rem_int_cap.commands.setReminderInterval.NAME] = handle_reminder_interval,
     },
 
     [capabilities.refresh.ID] = {
