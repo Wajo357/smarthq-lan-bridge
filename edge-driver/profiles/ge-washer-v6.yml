@@ -71,6 +71,11 @@ components:
 
         version: 1
 
+  - id: drumlight
+    label: Drum Light (Auto-Off)
+    capabilities:
+      - id: switch
+        version: 1
 preferences:
 
   - name: piIpOverride

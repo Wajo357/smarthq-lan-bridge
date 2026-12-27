@@ -445,6 +445,14 @@ def start_loop():
     loop.run_forever()
 
 
+@app.route("/washer/drumlight/<state>", methods=["POST"])
+def washer_drumlight(state):
+    return send(get_device("washer"), ErdCode.INTERIOR_LIGHT, is_on(state))
+
+@app.route("/dryer/drumlight/<state>", methods=["POST"])
+def dryer_drumlight(state):
+    return send(get_device("dryer"), ErdCode.INTERIOR_LIGHT, is_on(state))
+
 if __name__ == "__main__":
     start_ssdp_responder(PORT)
     threading.Thread(target=start_loop, daemon=True).start()
