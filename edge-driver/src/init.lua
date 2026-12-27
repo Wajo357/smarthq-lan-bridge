@@ -27,29 +27,50 @@ local rem_int_cap = capabilities["yellowdrum27443.laundryReminderInterval"]
 
 local discovered_base = nil
 
+local VALID_REMINDER_INTERVALS = { [0] = true, [5] = true, [10] = true, [15] = true, [30] = true, [60] = true }
+
+local function safe_number(value)
+  if type(value) == "number" then return value end
+  if type(value) == "string" then return tonumber(value) end
+  return nil
+end
+
+local function emit_changed(device, key, signature, event, component, force)
+  local field = "last_event_" .. key
+  if not force and device:get_field(field) == signature then
+    return
+  end
+  device:set_field(field, signature)
+  if component then
+    device:emit_component_event(component, event)
+  else
+    device:emit_event(event)
+  end
+end
+
 local function process_laundry_reminder(device, is_finished, has_clothes)
-  local interval_min = tonumber(device:get_field("rem_interval_min"))
-  if interval_min == nil then
+  local interval_min = safe_number(device:get_field("rem_interval_min"))
+  if interval_min == nil or not VALID_REMINDER_INTERVALS[interval_min] then
     interval_min = 15
-    device:set_field("rem_interval_min", 15, { persist = true })
+    device:set_field("rem_interval_min", interval_min, { persist = true })
   end
 
   local needs_unload = (is_finished and has_clothes)
-  if not needs_unload or interval_min <= 0 then
+  if not needs_unload or interval_min == 0 then
     if device:get_field("rem_active") then
       device:set_field("rem_active", false)
       device:set_field("rem_last_alert_ts", nil)
-      device:emit_event(rem_cap.reminderAlert("Idle"))
     end
+    emit_changed(device, "reminder", "Idle", rem_cap.reminderAlert("Idle"))
     return
   end
 
   local now = os.time()
-  local last_ts = tonumber(device:get_field("rem_last_alert_ts")) or 0
+  local last_ts = safe_number(device:get_field("rem_last_alert_ts")) or 0
   if last_ts == 0 or (now - last_ts) >= (interval_min * 60) then
     device:set_field("rem_active", true)
     device:set_field("rem_last_alert_ts", now)
-    device:emit_event(rem_cap.reminderAlert({ value = "Active" }, { state_change = true }))
+    emit_changed(device, "reminder", "Active", rem_cap.reminderAlert({ value = "Active" }, { state_change = true }), nil, true)
   end
 end
 
@@ -58,17 +79,18 @@ local function handle_reminder_interval(_driver, device, command)
   if type(command) == "table" and type(command.args) == "table" then
     raw = command.args.interval or command.args.value or command.args[1]
     if raw == nil then
-      for _, v in pairs(command.args) do raw = v; break end
+      local _
+      _, raw = next(command.args)
     end
   end
   local num = tonumber(tostring(raw or "15"):match("%d+")) or 15
-  local mins = math.max(0, math.floor(num))
+  local mins = VALID_REMINDER_INTERVALS[num] and num or 15
   device:set_field("rem_interval_min", mins, { persist = true })
-  device:emit_event(rem_int_cap.reminderInterval(tostring(mins)))
+  emit_changed(device, "reminder_interval", tostring(mins), rem_int_cap.reminderInterval(tostring(mins)))
   if mins == 0 then
     device:set_field("rem_active", false)
     device:set_field("rem_last_alert_ts", nil)
-    device:emit_event(rem_cap.reminderAlert("Idle"))
+    emit_changed(device, "reminder", "Idle", rem_cap.reminderAlert("Idle"))
   end
 end
 
@@ -211,7 +233,13 @@ end
 
 local function poll_device(device)
 
-  local dtype = device.device_network_id:gsub("ge%-", "")
+  local dni = tostring(device.device_network_id or "")
+  local dtype = (dni == "ge-washer" and "washer") or
+    (dni == "ge-dryer" and "dryer") or
+    (dni == "ge-fridge" and "fridge") or
+    (dni == "ge-oven" and "oven")
+
+  if not dtype then return end
 
   local code, body = send_request("GET", "/" .. dtype .. "/state", device)
 
@@ -283,52 +311,44 @@ local function poll_device(device)
       elseif dtype == "washer" or dtype == "dryer" then
 
         local st = tostring(data.state or "Off")
-
         local running = (st == "Run" or st == "Running" or st == "Delay Run")
-
         local paused = (st == "Pause" or st == "Paused" or st == "Delay Paused")
-
         local finished = data.end_of_cycle or st == "Finished"
-
-        device:emit_event(running and capabilities.switch.switch.on() or capabilities.switch.switch.off())
+        emit_changed(device, "main_switch", running and "on" or "off",
+          running and capabilities.switch.switch.on() or capabilities.switch.switch.off())
 
         local open = (data.door and tostring(data.door):upper():find("OPEN") ~= nil)
-
-        device:emit_event(open and capabilities.contactSensor.contact.open() or capabilities.contactSensor.contact.closed())
+        emit_changed(device, "door", open and "open" or "closed",
+          open and capabilities.contactSensor.contact.open() or capabilities.contactSensor.contact.closed())
 
         local sec = tonumber(data.seconds_remaining) or 0
-
         local mins_val = (running and sec > 0) and math.ceil(sec / 60) or 999
-
-        device:emit_event(mins_cap.minutes({ value = mins_val, unit = "min" }))
+        emit_changed(device, "minutes", tostring(mins_val), mins_cap.minutes({ value = mins_val, unit = "min" }))
 
         local c_stat = finished and "Finished" or (running and "Running" or (paused and "Paused" or "Idle"))
-
-        device:emit_event(status_cap.status(c_stat))
+        emit_changed(device, "cycle_status", c_stat, status_cap.status(c_stat))
 
         local cycle_label = tostring(data.cycle or "None")
-
         if data.sub_cycle and data.sub_cycle ~= "None" and data.sub_cycle ~= "Cycle None" then
-
           cycle_label = cycle_label .. " (" .. data.sub_cycle .. ")"
-
         end
 
-    local rs_txt = data.remote_start and "Ready (Armed)" or "Not Armed (Press on Machine)"
-    device:emit_event(rstart_cap.remoteStart(rs_txt))
+        local rs_txt = data.remote_start and "Ready (Armed)" or "Not Armed (Press on Machine)"
+        emit_changed(device, "remote_start", rs_txt, rstart_cap.remoteStart(rs_txt))
+
         if device.profile.components.cycleinfo then
           local anim_label = cycle_label
           if running then
             local frames = { "●○○", "○●○", "○○●" }
-            local step = ((device:get_field("anim_step") or 0) % 3) + 1
+            local step = ((safe_number(device:get_field("anim_step")) or 0) % 3) + 1
             device:set_field("anim_step", step)
             anim_label = cycle_label .. "  " .. frames[step]
           end
-          device:emit_component_event(device.profile.components.cycleinfo, cname_cap.cycleName(anim_label))
+          emit_changed(device, "cycle_name", anim_label, cname_cap.cycleName(anim_label),
+            device.profile.components.cycleinfo, running)
         end
 
         local has_clothes = device:get_field("clothes_inside") or false
-
         if running then
           if not is_empty_drum_cycle(data, cycle_label) then
             has_clothes = true
@@ -336,61 +356,53 @@ local function poll_device(device)
         elseif open then
           has_clothes = false
         end
-
         device:set_field("clothes_inside", has_clothes, { persist = true })
 
-        device:emit_event(clothes_cap.clothingInside(has_clothes and "Yes" or "No"))
-        local saved_mins = tonumber(device:get_field("rem_interval_min"))
-        if saved_mins == nil then
+        local clothes_value = has_clothes and "Yes" or "No"
+        emit_changed(device, "clothes", clothes_value, clothes_cap.clothingInside(clothes_value))
+
+        local saved_mins = safe_number(device:get_field("rem_interval_min"))
+        if saved_mins == nil or not VALID_REMINDER_INTERVALS[saved_mins] then
           saved_mins = 15
-          device:set_field("rem_interval_min", 15, { persist = true })
+          device:set_field("rem_interval_min", saved_mins, { persist = true })
         end
-        device:emit_event(rem_int_cap.reminderInterval(tostring(saved_mins)))
-        if not device:get_field("rem_active") then
-          device:emit_event(rem_cap.reminderAlert("Idle"))
-        end
-        process_laundry_reminder(device, (c_stat == "Finished"), has_clothes)
-
-
+        emit_changed(device, "reminder_interval", tostring(saved_mins),
+          rem_int_cap.reminderInterval(tostring(saved_mins)))
+        process_laundry_reminder(device, c_stat == "Finished", has_clothes)
 
         if dtype == "washer" then
-
           local l_val = (data.loads_left and tonumber(data.loads_left) >= 0) and tonumber(data.loads_left) or 0
+          emit_changed(device, "detergent_loads", tostring(l_val), det_cap.loads({ value = l_val, unit = "loads" }))
 
-          device:emit_event(det_cap.loads({ value = l_val, unit = "loads" }))
-
-          local low_det = (data.tank_status and (tostring(data.tank_status):upper():find("LOW") ~= nil or tostring(data.tank_status):upper():find("EMPTY") ~= nil))
-
-          device:emit_event(low_det and capabilities.filterStatus.filterStatus.replace() or capabilities.filterStatus.filterStatus.normal())
+          local low_det = (data.tank_status and (tostring(data.tank_status):upper():find("LOW") ~= nil or
+            tostring(data.tank_status):upper():find("EMPTY") ~= nil))
+          emit_changed(device, "filter_status", low_det and "replace" or "normal",
+            low_det and capabilities.filterStatus.filterStatus.replace() or capabilities.filterStatus.filterStatus.normal())
 
           if device.profile.components.tumblecare then
-
-            device:emit_component_event(device.profile.components.tumblecare, data.tumblecare and capabilities.switch.switch.on() or capabilities.switch.switch.off())
-
+            emit_changed(device, "tumblecare", data.tumblecare and "on" or "off",
+              data.tumblecare and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
+              device.profile.components.tumblecare)
           end
-
-          if device.profile.components.drumlight then
-            device:emit_component_event(device.profile.components.drumlight, data.interior_light and capabilities.switch.switch.on() or capabilities.switch.switch.off())
-          end
-
         else
-
           if device.profile.components.tumble then
-
-            device:emit_component_event(device.profile.components.tumble, data.tumble and capabilities.switch.switch.on() or capabilities.switch.switch.off())
-
+            emit_changed(device, "tumble", data.tumble and "on" or "off",
+              data.tumble and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
+              device.profile.components.tumble)
           end
 
           if device.profile.components.dampalert then
-
-            device:emit_component_event(device.profile.components.dampalert, data.damp_alert and capabilities.switch.switch.on() or capabilities.switch.switch.off())
-
+            emit_changed(device, "dampalert", data.damp_alert and "on" or "off",
+              data.damp_alert and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
+              device.profile.components.dampalert)
           end
+        end
 
-          if device.profile.components.drumlight then
-            device:emit_component_event(device.profile.components.drumlight, data.interior_light and capabilities.switch.switch.on() or capabilities.switch.switch.off())
-          end
-
+        if device.profile.components.drumlight then
+          local light_on = data.interior_light == true
+          emit_changed(device, "drumlight", light_on and "on" or "off",
+            light_on and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
+            device.profile.components.drumlight)
         end
 
       elseif dtype == "oven" then
@@ -447,6 +459,14 @@ local function poll_device(device)
 
 end
 
+local function safe_poll(device)
+  local ok, err = pcall(poll_device, device)
+  if not ok then
+    print("Bridge poll failed for " .. tostring(device.device_network_id) .. ": " .. tostring(err))
+    device:set_field("last_poll_error", tostring(err))
+  end
+end
+
 local function handle_switch(_driver, device, command)
 
   local dtype = device.device_network_id:gsub("ge%-", "")
@@ -497,7 +517,7 @@ local function handle_switch(_driver, device, command)
 
       -- The command was refused, so show the real state again.
 
-      poll_device(device)
+        safe_poll(device)
 
     end
 
@@ -576,24 +596,35 @@ end
 
 local function device_init(_driver, device)
 
-  local dtype = device.device_network_id:gsub("ge%-", "")
+  local dni = tostring(device.device_network_id or "")
+  local dtype = (dni == "ge-washer" and "washer") or (dni == "ge-dryer" and "dryer") or
+    (dni == "ge-fridge" and "fridge") or (dni == "ge-oven" and "oven")
 
-  local target_prof = (dtype == "washer" and "ge-washer-v7") or (dtype == "dryer" and "ge-dryer-v8") or (dtype == "fridge" and "ge-fridge-v3") or ("ge-" .. dtype)
-
-  device:try_update_metadata({ profile = target_prof })
-  if dtype == "washer" or dtype == "dryer" then
-    local saved_mins = tonumber(device:get_field("rem_interval_min")) or 15
-    device:emit_event(rem_int_cap.reminderInterval(tostring(saved_mins)))
-    device:emit_event(rem_cap.reminderAlert("Idle"))
-  end
-
-  poll_device(device)
+  if not dtype then return end
 
   device.thread:call_on_schedule(15, function()
-
-    poll_device(device)
-
+    safe_poll(device)
   end, "poll_timer")
+
+  local target_prof = (dtype == "washer" and "ge-washer-v7") or
+    (dtype == "dryer" and "ge-dryer-v8") or
+    (dtype == "fridge" and "ge-fridge-v3") or ("ge-" .. dtype)
+
+  local ok, err = pcall(function()
+    device:try_update_metadata({ profile = target_prof })
+    if dtype == "washer" or dtype == "dryer" then
+      local saved_mins = safe_number(device:get_field("rem_interval_min")) or 15
+      if not VALID_REMINDER_INTERVALS[saved_mins] then saved_mins = 15 end
+      device:set_field("rem_interval_min", saved_mins, { persist = true })
+      emit_changed(device, "reminder_interval", tostring(saved_mins),
+        rem_int_cap.reminderInterval(tostring(saved_mins)))
+      emit_changed(device, "reminder", "Idle", rem_cap.reminderAlert("Idle"))
+    end
+    safe_poll(device)
+  end)
+  if not ok then
+    print("Bridge init failed for " .. dni .. ": " .. tostring(err))
+  end
 
 end
 
@@ -633,7 +664,7 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
       [capabilities.refresh.commands.refresh.NAME] = function(_driver, device)
         device:set_field("rem_initialized", false)
-        poll_device(device)
+        safe_poll(device)
       end,
 
     }

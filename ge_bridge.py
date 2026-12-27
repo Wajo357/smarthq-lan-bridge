@@ -387,6 +387,8 @@ def washer_dryer_state(cache):
     dispense = cache.get(ErdCode.LAUNDRY_WASHER_SMART_DISPENSE)
     loads_left = getattr(dispense, "loads_left", None)
     cycle_str = pretty(cache.get(ErdCode.LAUNDRY_CYCLE), "None")
+    interior_light = cache.get(ErdCode.INTERIOR_LIGHT)
+    interior_light_on = interior_light is True or interior_light == ErdOnOff.ON or enum_name(interior_light, "OFF").upper() == "ON"
     return {
         "state": laundry_state(cache),
         "cycle": cycle_str,
@@ -403,6 +405,7 @@ def washer_dryer_state(cache):
         "tank_status": enum_name(cache.get(ErdCode.LAUNDRY_WASHER_SMART_DISPENSE_TANK_STATUS), "FULL"),
         "tumble": cache.get(ErdCode.LAUNDRY_DRYER_EXTENDED_TUMBLE_OPTION_SELECTION) == ErdTumbleStatus.ENABLE,
         "damp_alert": bool(cache.get(ErdCode.LAUNDRY_DRYER_DAMP_ALERT_OPTION_SELECTION)),
+        "interior_light": interior_light_on,
     }
 
 
@@ -446,12 +449,16 @@ def start_loop():
 
 
 @app.route("/washer/drumlight/<state>", methods=["POST"])
+@control
 def washer_drumlight(state):
     return send(get_device("washer"), ErdCode.INTERIOR_LIGHT, is_on(state))
 
+
 @app.route("/dryer/drumlight/<state>", methods=["POST"])
+@control
 def dryer_drumlight(state):
     return send(get_device("dryer"), ErdCode.INTERIOR_LIGHT, is_on(state))
+
 
 if __name__ == "__main__":
     start_ssdp_responder(PORT)
