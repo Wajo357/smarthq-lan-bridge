@@ -581,7 +581,7 @@ local function device_init(_driver, device)
 
   poll_device(device)
 
-  device.thread:call_on_schedule(5, function()
+  device.thread:call_on_schedule(15, function()
 
     poll_device(device)
 
