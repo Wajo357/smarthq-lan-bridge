@@ -26,6 +26,10 @@ components:
         version: 1
       - id: yellowdrum27443.laundryReminder
         version: 1
+      - id: yellowdrum27443.laundryReminderInterval
+        version: 1
+      - id: dryerOperatingState
+        version: 1
 
       - id: yellowdrum27443.minutesRemaining
 
