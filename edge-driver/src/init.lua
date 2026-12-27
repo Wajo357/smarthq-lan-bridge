@@ -22,8 +22,47 @@ local rstart_cap = capabilities["yellowdrum27443.remoteStartStatus"]
 
 local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 local clothes_cap = capabilities["yellowdrum27443.clothingInside"]
+local rem_cap = capabilities["yellowdrum27443.laundryReminder"]
 
 local discovered_base = nil
+
+local function process_laundry_reminder(device, is_finished, has_clothes)
+  local interval_min = tonumber(device:get_field("rem_interval_min"))
+  if interval_min == nil then
+    interval_min = 15
+    device:set_field("rem_interval_min", 15, { persist = true })
+  end
+
+  local needs_unload = (is_finished and has_clothes)
+  if not needs_unload or interval_min <= 0 then
+    if device:get_field("rem_active") then
+      device:set_field("rem_active", false)
+      device:set_field("rem_last_alert_ts", nil)
+      device:emit_event(rem_cap.reminderAlert("Idle"))
+    end
+    return
+  end
+
+  local now = os.time()
+  local last_ts = tonumber(device:get_field("rem_last_alert_ts")) or 0
+  if last_ts == 0 or (now - last_ts) >= (interval_min * 60) then
+    device:set_field("rem_active", true)
+    device:set_field("rem_last_alert_ts", now)
+    device:emit_event(rem_cap.reminderAlert({ value = "Active" }, { state_change = true }))
+  end
+end
+
+local function handle_reminder_interval(_driver, device, command)
+  local raw = (command.args and (command.args.interval or command.args.value or command.args[1])) or "15"
+  local mins = math.max(0, math.floor(tonumber(raw) or 15))
+  device:set_field("rem_interval_min", mins, { persist = true })
+  device:emit_event(rem_cap.reminderInterval(tostring(mins)))
+  if mins == 0 then
+    device:set_field("rem_active", false)
+    device:set_field("rem_last_alert_ts", nil)
+    device:emit_event(rem_cap.reminderAlert("Idle"))
+  end
+end
 
 local function discover_pi_base()
 
@@ -288,6 +327,7 @@ local function poll_device(device)
         device:set_field("clothes_inside", has_clothes, { persist = true })
 
         device:emit_event(clothes_cap.clothingInside(has_clothes and "Yes" or "No"))
+        process_laundry_reminder(device, (c_stat == "Finished"), has_clothes)
 
 
 
@@ -511,6 +551,11 @@ local function device_init(_driver, device)
   local target_prof = (dtype == "washer" and "ge-washer-v6") or (dtype == "dryer" and "ge-dryer-v7") or (dtype == "fridge" and "ge-fridge-v3") or ("ge-" .. dtype)
 
   device:try_update_metadata({ profile = target_prof })
+  if dtype == "washer" or dtype == "dryer" then
+    local saved_mins = tonumber(device:get_field("rem_interval_min")) or 15
+    device:emit_event(rem_cap.reminderInterval(tostring(saved_mins)))
+    device:emit_event(rem_cap.reminderAlert("Idle"))
+  end
 
   poll_device(device)
 
@@ -548,6 +593,10 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
       [capabilities.thermostatCoolingSetpoint.commands.setCoolingSetpoint.NAME] = handle_setpoint,
 
+    },
+
+    [rem_cap.ID] = {
+      [rem_cap.commands.setReminderInterval.NAME] = handle_reminder_interval,
     },
 
     [capabilities.refresh.ID] = {
