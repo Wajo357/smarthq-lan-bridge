@@ -6,7 +6,7 @@
 - **Consolidated Multi-Component Devices:** One SmartThings device per appliance.
 - **Zero-Config Discovery:** Automatic SSDP discovery + optional static IP override.
 - **Fridge:** Live fridge & freezer temps, setpoints, door sensor, water filter status, Turbo Cool/Freeze, Ice Boost, Ice Maker, and Sabbath Mode.
-- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, persistent **Clothing Inside** state sensor (`Yes` after a cycle runs; it stays `Yes` until the door is opened after the cycle stops), live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) directly below the On/Off switch, SmartDispense level, Extended Tumble, and Remote Start/Stop. TumbleCare and Damp Alert are shown but can't be switched, because the GE SDK only reads them. Extended Tumble needs Python 3.10 or newer on the Pi for the same reason.
+- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, persistent **Clothing Inside *(Empty-drum maintenance cycles such as `Ultra Fresh Vent`, `Smart Vent`, `Basket Clean`, `Tub Clean`, `Self Clean`, and `Drum Clean` do not falsely set `Clothing Inside` to `Yes`.)*** state sensor (`Yes` after a cycle runs; it stays `Yes` until the door is opened after the cycle stops), live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) directly below the On/Off switch, SmartDispense level, Extended Tumble, and Remote Start/Stop. TumbleCare and Damp Alert are shown but can't be switched, because the GE SDK only reads them. Extended Tumble needs Python 3.10 or newer on the Pi for the same reason.
 - **Oven:** Upper & lower cavity temps, cook modes, meat probe temp, and Sabbath Mode.
 
 ## Setup

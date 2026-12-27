@@ -141,6 +141,27 @@ local function send_request(method, path, device)
 
 end
 
+local EMPTY_DRUM_CYCLES = {
+  ["basket clean"] = true,
+  ["tub clean"] = true,
+  ["self clean"] = true,
+  ["drum clean"] = true,
+  ["ultra fresh vent"] = true,
+  ["smart vent"] = true,
+  ["not defined"] = true,
+  ["unknown"] = true,
+  ["none"] = true
+}
+
+local function is_empty_drum_cycle(data, cycle_label)
+  if data and data.empty_drum_cycle == true then
+    return true
+  end
+  local base_cycle = tostring((data and data.cycle) or cycle_label or ""):match("^%s*(.-)%s*$"):lower()
+  base_cycle = base_cycle:gsub("%s*%b()%s*$", "")
+  return EMPTY_DRUM_CYCLES[base_cycle] == true
+end
+
 local function poll_device(device)
 
   local dtype = device.device_network_id:gsub("ge%-", "")
@@ -257,13 +278,11 @@ local function poll_device(device)
         local has_clothes = device:get_field("clothes_inside") or false
 
         if running then
-
-          has_clothes = true
-
+          if not is_empty_drum_cycle(data, cycle_label) then
+            has_clothes = true
+          end
         elseif open then
-
           has_clothes = false
-
         end
 
         device:set_field("clothes_inside", has_clothes, { persist = true })

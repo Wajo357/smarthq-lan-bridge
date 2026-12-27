@@ -362,15 +362,35 @@ def oven_state(cache):
     }
 
 
+EMPTY_DRUM_CYCLES = frozenset({
+    "basket clean",
+    "tub clean",
+    "self clean",
+    "drum clean",
+    "ultra fresh vent",
+    "smart vent",
+    "not defined",
+    "unknown",
+    "none",
+})
+
+
+def is_empty_drum_cycle(cycle_name):
+    lower = str(cycle_name or "").strip().lower()
+    return lower in EMPTY_DRUM_CYCLES
+
+
 def washer_dryer_state(cache):
     remaining = cache.get(ErdCode.LAUNDRY_TIME_REMAINING) or timedelta(0)
     seconds = int(remaining.total_seconds())
     finish = datetime.now(timezone.utc) + timedelta(seconds=seconds)
     dispense = cache.get(ErdCode.LAUNDRY_WASHER_SMART_DISPENSE)
     loads_left = getattr(dispense, "loads_left", None)
+    cycle_str = pretty(cache.get(ErdCode.LAUNDRY_CYCLE), "None")
     return {
         "state": laundry_state(cache),
-        "cycle": pretty(cache.get(ErdCode.LAUNDRY_CYCLE), "None"),
+        "cycle": cycle_str,
+        "empty_drum_cycle": is_empty_drum_cycle(cycle_str),
         "sub_cycle": pretty(cache.get(ErdCode.LAUNDRY_SUB_CYCLE), "None"),
         "time_remaining": str(remaining),
         "seconds_remaining": seconds,
