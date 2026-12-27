@@ -337,15 +337,8 @@ local function poll_device(device)
         emit_changed(device, "remote_start", rs_txt, rstart_cap.remoteStart(rs_txt))
 
         if device.profile.components.cycleinfo then
-          local anim_label = cycle_label
-          if running then
-            local frames = { "●○○", "○●○", "○○●" }
-            local step = ((safe_number(device:get_field("anim_step")) or 0) % 3) + 1
-            device:set_field("anim_step", step)
-            anim_label = cycle_label .. "  " .. frames[step]
-          end
-          emit_changed(device, "cycle_name", anim_label, cname_cap.cycleName(anim_label),
-            device.profile.components.cycleinfo, running)
+          emit_changed(device, "cycle_name", cycle_label, cname_cap.cycleName(cycle_label),
+            device.profile.components.cycleinfo)
         end
 
         local has_clothes = device:get_field("clothes_inside") or false
@@ -358,6 +351,14 @@ local function poll_device(device)
         end
         device:set_field("clothes_inside", has_clothes, { persist = true })
 
+        local unload_pending = device:get_field("unload_pending") == true
+        if finished and has_clothes then
+          unload_pending = true
+        elseif running or open or not has_clothes then
+          unload_pending = false
+        end
+        device:set_field("unload_pending", unload_pending, { persist = true })
+
         local clothes_value = has_clothes and "Yes" or "No"
         emit_changed(device, "clothes", clothes_value, clothes_cap.clothingInside(clothes_value))
 
@@ -368,7 +369,7 @@ local function poll_device(device)
         end
         emit_changed(device, "reminder_interval", tostring(saved_mins),
           rem_int_cap.reminderInterval(tostring(saved_mins)))
-        process_laundry_reminder(device, c_stat == "Finished", has_clothes)
+        process_laundry_reminder(device, unload_pending, has_clothes)
 
         if dtype == "washer" then
           local l_val = (data.loads_left and tonumber(data.loads_left) >= 0) and tonumber(data.loads_left) or 0
