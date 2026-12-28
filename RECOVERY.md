@@ -8,6 +8,7 @@
 - SmartThings Hub (ET-WV520) ID: <YOUR_HUB_ID>
 - Custom Capability (Minutes Remaining): yellowdrum27443.minutesRemaining (unit: min)
 - Custom Capability (Detergent Loads): yellowdrum27443.detergentLoads (unit: loads)
+- Standard Laundry State Capabilities: washerOperatingState and dryerOperatingState on secondary `operatingstate` components; `machineState=run` drives SmartThings washer/dryer icon animation.
 - Custom Capability (Freezer Setpoint): yellowdrum27443.freezerTarget (range: -6 to 6 F)
 - Pi Static LAN IP & Port: <YOUR_PI_IP>:5055 (SSDP multicast 239.255.255.250:1900)
 
@@ -51,7 +52,7 @@ POST requests need an `X-Bridge-Token` header: any value, or the one in `bridge.
 
 - **Refrigerator (`ge-fridge`):** Actual internal air temperatures (`CURRENT_TEMPERATURE`) for Fridge & Freezer, Fridge setpoint (`thermostatCoolingSetpoint`), custom Freezer setpoint (`-6F` to `6F`), door sensor, water filter status, Turbo Cool/Freeze, Ice Boost, Freezer Ice Maker, and Sabbath Mode.
 
-- **Washer (`ge-washer`) & Dryer (`ge-dryer`):** Icon dims gray when stopped and lights up when running; label clarifies physical Remote Start button is needed to start (`Start (Remote Button Needed) / Stop`); live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) appears directly below the On/Off switch; Routine-triggerable `cycleStatus` enum (`Idle`, `Running`, `Paused`, `Finished`) + `Active Cycle & Status` readout; persistent **Clothing Inside** sensor reports `Yes` when a cycle runs and stays `Yes` until the door is opened after the cycle stops; custom numeric `minutesRemaining` (`min`, defaulting to `999` when idle) and `detergentLoads` (`loads`) triggers; door sensor, low-detergent alert, TumbleCare, Extended Tumble, and Damp Alert.
+- **Washer (`ge-washer`) & Dryer (`ge-dryer`):** Secondary standard `washerOperatingState` / `dryerOperatingState` components publish `run`, `pause`, or `stop` so the SmartThings appliance icons animate while active; label clarifies physical Remote Start button is needed to start (`Start (Remote Button Needed) / Stop`); live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) appears directly below the On/Off switch; Routine-triggerable `cycleStatus` enum (`Idle`, `Running`, `Paused`, `Finished`) + `Active Cycle & Status` readout; persistent **Clothing Inside** sensor reports `Yes` when a cycle runs and stays `Yes` until the door is opened after the cycle stops; custom numeric `minutesRemaining` (`min`, defaulting to `999` when idle) and `detergentLoads` (`loads`) triggers; door sensor, low-detergent alert, TumbleCare, Extended Tumble, and Damp Alert.
 
 - **Oven (`ge-oven`):** Future-proof profile with upper/lower cavity temps and modes, meat probe temp, and Sabbath Mode.
 

@@ -327,6 +327,20 @@ local function poll_device(device)
 
         local c_stat = finished and "Finished" or (running and "Running" or (paused and "Paused" or "Idle"))
         emit_changed(device, "cycle_status", c_stat, status_cap.status(c_stat))
+        if device.profile.components.operatingstate then
+          local machine_state = running and "run" or (paused and "pause" or "stop")
+          if dtype == "washer" then
+            device:emit_component_event(device.profile.components.operatingstate,
+              capabilities.washerOperatingState.machineState(machine_state))
+            device:emit_component_event(device.profile.components.operatingstate,
+              capabilities.washerOperatingState.washerJobState(running and "wash" or (finished and "finish" or "none")))
+          else
+            device:emit_component_event(device.profile.components.operatingstate,
+              capabilities.dryerOperatingState.machineState(machine_state))
+            device:emit_component_event(device.profile.components.operatingstate,
+              capabilities.dryerOperatingState.dryerJobState(running and "drying" or (finished and "finished" or "none")))
+          end
+        end
 
         local cycle_label = tostring(data.cycle or "None")
         if data.sub_cycle and data.sub_cycle ~= "None" and data.sub_cycle ~= "Cycle None" then
@@ -600,8 +614,8 @@ local function device_init(_driver, device)
     safe_poll(device)
   end, "poll_timer")
 
-  local target_prof = (dtype == "washer" and "ge-washer-v7") or
-    (dtype == "dryer" and "ge-dryer-v8") or
+  local target_prof = (dtype == "washer" and "ge-washer-v8") or
+    (dtype == "dryer" and "ge-dryer-v9") or
     (dtype == "fridge" and "ge-fridge-v3") or ("ge-" .. dtype)
 
   local ok, err = pcall(function()
