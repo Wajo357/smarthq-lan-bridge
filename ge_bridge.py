@@ -388,7 +388,10 @@ def washer_dryer_state(cache):
     loads_left = getattr(dispense, "loads_left", None)
     cycle_str = pretty(cache.get(ErdCode.LAUNDRY_CYCLE), "None")
     interior_light = cache.get(ErdCode.INTERIOR_LIGHT)
-    interior_light_on = interior_light is True or interior_light == ErdOnOff.ON or enum_name(interior_light, "OFF").upper() == "ON"
+    interior_light_on = (
+        bool(interior_light) if isinstance(interior_light, int)
+        else interior_light is True or interior_light == ErdOnOff.ON or enum_name(interior_light, "OFF").upper() == "ON"
+    )
     return {
         "state": laundry_state(cache),
         "cycle": cycle_str,

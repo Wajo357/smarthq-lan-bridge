@@ -70,6 +70,16 @@ def test_laundry_state(fake, web, raw, text):
     assert web.get("/washer/state").get_json()["state"] == text
 
 
+def test_laundry_interior_light_integer_state_and_control(fake, web):
+    appliance = fake.appliances["A1"]
+    appliance.update_erd_value(E.INTERIOR_LIGHT, "00")
+    assert web.get("/washer/state").get_json()["interior_light"] is False
+    appliance.update_erd_value(E.INTERIOR_LIGHT, "01")
+    assert web.get("/washer/state").get_json()["interior_light"] is True
+    assert post(web, "/washer/drumlight/on").status_code == 200
+    assert fake.sent == [("INTERIOR_LIGHT", "01")]
+
+
 def test_good_filter_is_not_replace(fake, web):
     raw = "00" + "00" + "5a" + "0096" + "0000" + "0000"
     fake.appliances["F1"].update_erd_value(E.WATER_FILTER_STATUS, raw)
