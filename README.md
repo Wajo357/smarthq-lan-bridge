@@ -11,21 +11,21 @@
 
 ## Setup
 1. Run this one-line installer on your Raspberry Pi:
-   ```bash
+   ~~~bash
    curl -fsSL https://githubusercontent.com | bash
-   ```
+   ~~~
 2. Open `http://<your-pi-ip>:5055` in a browser and sign in with your SmartHQ account.
-3. Enroll via the [SmartThings Channel Invite Link](https://smartthings.com), install **Unofficial LAN Bridge for GE SmartHQ**, and tap **+ > Add device > Scan for nearby devices**.
+3. Enroll via the **[SmartThings Channel Invite Link](https://smartthings.com)**, install **Unofficial LAN Bridge for GE SmartHQ**, and tap **+ > Add device > Scan for nearby devices**.
 
 ## Security
 
 - Only expose port 5055 to a network you trust, and never to the internet. The login page uses plain HTTP.
 - To stop other devices on your LAN from controlling appliances or changing the login, set a token:
-  ```bash
+  ~~~bash
   echo 'BRIDGE_TOKEN=choose-a-long-random-value' > ~/smarthq-lan-bridge-service/bridge.env
   chmod 600 ~/smarthq-lan-bridge-service/bridge.env
   sudo systemctl restart ge-bridge.service
-  ```
+  ~~~
   Then enter the same value under **Bridge Token** in each SmartThings device's settings. State can still be read without it.
 
 ## Sample SmartThings Routine Ideas
@@ -66,6 +66,12 @@
 
 - **Cycle-Specific Care (e.g., Delicates):** *If* `GE Washer → Cycle Status → Finished` **AND** `Active Cycle` equals `Delicates` → *Then* send a high-priority reminder *"Delicates cycle finished—hang dry right away!"*
 
+- **Off-Peak Electricity Delay Start:** Arm **Remote Start** on your washer (`Remote Start Status` shows `Ready (Armed)`), then set a Routine: *If* time is **11:00 PM** (off-peak utility rates) → *Then* turn **ON** `GE Washer` to start the load automatically.
+
+- **Smart Lighting / Status Bulb Indicator:** *If* `GE Washer → Cycle Status → Running` → *Then* turn a hallway/laundry room smart bulb **Blue** (turn it **Green** when `Cycle Status → Finished`, then turn it **Off** when `Contact Sensor → Open` when unloaded).
+
+- **Do-Not-Disturb Bedtime Silence:** *If* `GE Washer → Cycle Status → Finished` **AND** time is between **10:30 PM – 7:00 AM** → *Then* send a silent phone notification instead of announcing on smart speakers.
+
 ### Dryer (`GE Dryer`)
 
 - **Prevent Wrinkled Dry Clothes:** *If* `GE Dryer → Cycle Status → Finished` **AND** `Clothing Inside` is `Yes` for **15 minutes** → *Then* turn **ON** `GE Dryer → Extended Tumble` and send a reminder to unload the dryer.
@@ -74,21 +80,19 @@
 
 - **Dryer 5-Minute Heads-Up:** *If* `GE Dryer → Minutes Remaining` is **Equal to or below `5`** → *Then* notify *"Dryer has 5 minutes remaining."*
 
-### General Laundry & Appliance Routines
-
-- **Smart Lighting / Status Bulb Indicator:** *If* `GE Washer → Cycle Status → Running` → *Then* turn a hallway/laundry room smart bulb **Blue** (turn it **Green** when `Cycle Status → Finished`, then turn it **Off** when `Contact Sensor → Open` when unloaded).
-
-- **Do-Not-Disturb Bedtime Silence:** *If* `GE Washer → Cycle Status → Finished` **AND** time is between **10:30 PM – 7:00 AM** → *Then* send a silent phone notification instead of announcing on smart speakers.
-
-- **Off-Peak Electricity Delay Start:** Arm **Remote Start** on your washer/dryer in the evening, then set a Routine: *If* time is **11:00 PM** (off-peak utility rates) → *Then* turn **ON** `GE Washer` (or `GE Dryer`) to start the load automatically.
+- **Dryer Unloaded Reminder:** *If* `GE Dryer → Unloaded Reminder → Needs Unloading!` → *Then* announce on smart speakers *"Dryer is done—unload clothes before they wrinkle!"*
 
 - **Laundry Room Humidity Exhaust Fan:** *If* `GE Dryer → Cycle Status → Running` → *Then* turn **ON** a smart exhaust fan (and turn it **OFF** 10 minutes after `Cycle Status → Finished`).
+
+- **Off-Peak Dryer Delay Start:** Arm **Remote Start** on your dryer (`Remote Start Status` shows `Ready (Armed)`), then set a Routine: *If* time is **11:00 PM** → *Then* turn **ON** `GE Dryer` to start drying automatically.
 
 ### Oven (`GE Oven`)
 
 - **Meat Probe Target Reached:** *If* `GE Oven → Meat Probe Temperature` is **Equal to or above `165°F`** → *Then* send a notification *"Roast has reached target temperature!"*
 
 - **Preheated Alert:** *If* `GE Oven → Upper Cavity Temperature` reaches **Equal to or above `350°F`** → *Then* notify *"Oven is preheated and ready."*
+
+- **Oven Left On Safety Alert:** *If* `GE Oven → Upper Cavity Temperature` stays **Above `200°F`** for **4 hours** (when `Sabbath Mode` is **Off**) → *Then* send an urgent notification *"Check oven—it has been hot for 4 hours!"*
 
 - **Automated Shabbos / Yom Tov Sabbath Mode:** Turn **ON** `GE Oven → Sabbath Mode` before Shabbos/Yom Tov and turn **OFF** after Havdalah alongside your refrigerator routine.
 
