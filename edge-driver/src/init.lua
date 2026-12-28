@@ -399,13 +399,6 @@ local function poll_device(device)
           end
         end
 
-        if device.profile.components.drumlight then
-          local light_on = data.interior_light == true
-          emit_changed(device, "drumlight", light_on and "on" or "off",
-            light_on and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
-            device.profile.components.drumlight)
-        end
-
       elseif dtype == "oven" then
 
         if device.profile.components.sabbath then
