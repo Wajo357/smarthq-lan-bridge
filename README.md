@@ -12,10 +12,10 @@
 ## Setup
 1. Run this one-line installer on your Raspberry Pi:
    ~~~bash
-   curl -fsSL https://https://githubusercontent.comWajo357/smarthq-lan-bridge/main/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/Wajo357/smarthq-lan-bridge/main/install.sh | bash
    ~~~
 2. Open `http://<your-pi-ip>:5055` in a browser and sign in with your SmartHQ account.
-3. Enroll via the **[SmartThings Channel Invite Link](https://https://smartthings.cominvite/WnlLK5ZN3B2K)**, install **Unofficial LAN Bridge for GE SmartHQ**, and tap **+ > Add device > Scan for nearby devices**.
+3. Enroll via the **[SmartThings Channel Invite Link](https://bestow-regional.api.smartthings.com/invite/WnlLK5ZN3B2K)**, install **Unofficial LAN Bridge for GE SmartHQ**, and tap **+ > Add device > Scan for nearby devices**.
 
 ## Security
 
