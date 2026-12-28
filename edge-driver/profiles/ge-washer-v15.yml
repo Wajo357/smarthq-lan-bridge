@@ -1,4 +1,4 @@
-name: ge-washer-v13
+name: ge-washer-v15
 components:
   - id: main
     label: Washer
@@ -19,9 +19,11 @@ components:
         version: 1
       - id: yellowdrum27443.detergentLoads
         version: 1
-      - id: contactSensor
+      - id: yellowdrum27443.detergentTank
         version: 1
-      - id: filterStatus
+      - id: yellowdrum27443.washerDosage
+        version: 1
+      - id: contactSensor
         version: 1
       - id: refresh
         version: 1

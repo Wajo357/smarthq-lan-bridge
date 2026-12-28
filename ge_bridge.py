@@ -406,6 +406,8 @@ def washer_dryer_state(cache):
         "tumblecare": bool(cache.get(ErdCode.LAUNDRY_WASHER_TUMBLECARE)),
         "loads_left": -1 if loads_left is None else loads_left,
         "tank_status": enum_name(cache.get(ErdCode.LAUNDRY_WASHER_SMART_DISPENSE_TANK_STATUS), "FULL"),
+        "dosage": pretty(getattr(cache.get(ErdCode.LAUNDRY_WASHER_SMART_DISPENSE_ADJUSTABILITY_OPTION), "dosage", None), "Unknown"),
+        "tank_selected": enum_name(cache.get(ErdCode.LAUNDRY_WASHER_TANK_SELECTED), "DETERGENT"),
         "tumble": cache.get(ErdCode.LAUNDRY_DRYER_EXTENDED_TUMBLE_OPTION_SELECTION) == ErdTumbleStatus.ENABLE,
         "damp_alert": bool(cache.get(ErdCode.LAUNDRY_DRYER_DAMP_ALERT_OPTION_SELECTION)),
         "interior_light": interior_light_on,

@@ -15,6 +15,8 @@ local json = require "st.json"
 local mins_cap = capabilities["yellowdrum27443.minutesRemaining"]
 
 local det_cap = capabilities["yellowdrum27443.detergentLoads"]
+local tank_cap = capabilities["yellowdrum27443.detergentTank"]
+local dosage_cap = capabilities["yellowdrum27443.washerDosage"]
 
 local fsp_cap = capabilities["yellowdrum27443.freezerTarget"]
 local cname_cap = capabilities["yellowdrum27443.cycleName"]
@@ -386,10 +388,12 @@ local function poll_device(device)
           local l_val = (data.loads_left and tonumber(data.loads_left) >= 0) and tonumber(data.loads_left) or 0
           emit_changed(device, "detergent_loads", tostring(l_val), det_cap.loads({ value = l_val, unit = "loads" }))
 
-          local low_det = (data.tank_status and (tostring(data.tank_status):upper():find("LOW") ~= nil or
-            tostring(data.tank_status):upper():find("EMPTY") ~= nil))
-          emit_changed(device, "filter_status", low_det and "replace" or "normal",
-            low_det and capabilities.filterStatus.filterStatus.replace() or capabilities.filterStatus.filterStatus.normal())
+          local raw_tank = tostring(data.tank_status or "UNKNOWN"):upper()
+          local tank_label = (raw_tank:find("EMPTY") and "Empty") or (raw_tank:find("LOW") and "Low") or (raw_tank:find("FULL") and "Full") or "Unknown"
+          emit_changed(device, "tank_status", tank_label, tank_cap.tankStatus(tank_label))
+
+          local dose_label = tostring(data.dosage or "Unknown")
+          emit_changed(device, "dosage", dose_label, dosage_cap.dosage(dose_label))
 
           if device.profile.components.tumblecare then
             emit_changed(device, "tumblecare", data.tumblecare and "on" or "off",
@@ -641,7 +645,7 @@ local function device_init(_driver, device)
     safe_poll(device)
   end, "poll_timer")
 
-  local target_prof = (dtype == "washer" and "ge-washer-v13") or
+  local target_prof = (dtype == "washer" and "ge-washer-v15") or
     (dtype == "dryer" and "ge-dryer-v13") or
     (dtype == "fridge" and "ge-fridge-v3") or ("ge-" .. dtype)
 
