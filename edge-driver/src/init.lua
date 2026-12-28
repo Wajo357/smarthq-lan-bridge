@@ -68,9 +68,19 @@ local function process_laundry_reminder(device, is_finished, has_clothes)
   local now = os.time()
   local last_ts = safe_number(device:get_field("rem_last_alert_ts")) or 0
   if last_ts == 0 or (now - last_ts) >= (interval_min * 60) then
+    local was_active = (device:get_field("rem_active") == true)
     device:set_field("rem_active", true)
     device:set_field("rem_last_alert_ts", now)
-    emit_changed(device, "reminder", "Active", rem_cap.reminderAlert({ value = "Active" }, { state_change = true }), nil, true)
+    if was_active then
+      device:emit_event(rem_cap.reminderAlert("Idle"))
+      device.thread:call_with_delay(1, function()
+        if device:get_field("rem_active") == true then
+          device:emit_event(rem_cap.reminderAlert("Active"))
+        end
+      end)
+    else
+      emit_changed(device, "reminder", "Active", rem_cap.reminderAlert("Active"), nil, true)
+    end
   end
 end
 
@@ -327,20 +337,7 @@ local function poll_device(device)
 
         local c_stat = finished and "Finished" or (running and "Running" or (paused and "Paused" or "Idle"))
         emit_changed(device, "cycle_status", c_stat, status_cap.status(c_stat))
-        if device.profile.components.operatingstate then
-          local machine_state = running and "run" or (paused and "pause" or "stop")
-          if dtype == "washer" then
-            device:emit_component_event(device.profile.components.operatingstate,
-              capabilities.washerOperatingState.machineState(machine_state))
-            device:emit_component_event(device.profile.components.operatingstate,
-              capabilities.washerOperatingState.washerJobState(running and "wash" or (finished and "finish" or "none")))
-          else
-            device:emit_component_event(device.profile.components.operatingstate,
-              capabilities.dryerOperatingState.machineState(machine_state))
-            device:emit_component_event(device.profile.components.operatingstate,
-              capabilities.dryerOperatingState.dryerJobState(running and "drying" or (finished and "finished" or "none")))
-          end
-        end
+
 
         local cycle_label = tostring(data.cycle or "None")
         if data.sub_cycle and data.sub_cycle ~= "None" and data.sub_cycle ~= "Cycle None" then
@@ -399,6 +396,21 @@ local function poll_device(device)
               data.tumblecare and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
               device.profile.components.tumblecare)
           end
+          if device.profile.components.drumlight then
+            emit_changed(device, "drumlight", data.interior_light and "on" or "off",
+              data.interior_light and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
+              device.profile.components.drumlight)
+          end
+          if device.profile.components.drumstate then
+            local mstate = running and "run" or (paused and "pause" or "stop")
+            local jstate = running and "wash" or "none"
+            emit_changed(device, "drumstate_m", mstate,
+              capabilities.washerOperatingState.machineState(mstate),
+              device.profile.components.drumstate)
+            emit_changed(device, "drumstate_j", jstate,
+              capabilities.washerOperatingState.washerJobState(jstate),
+              device.profile.components.drumstate)
+          end
         else
           if device.profile.components.tumble then
             emit_changed(device, "tumble", data.tumble and "on" or "off",
@@ -410,6 +422,21 @@ local function poll_device(device)
             emit_changed(device, "dampalert", data.damp_alert and "on" or "off",
               data.damp_alert and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
               device.profile.components.dampalert)
+          end
+          if device.profile.components.drumlight then
+            emit_changed(device, "drumlight", data.interior_light and "on" or "off",
+              data.interior_light and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
+              device.profile.components.drumlight)
+          end
+          if device.profile.components.drumstate then
+            local mstate = running and "run" or (paused and "pause" or "stop")
+            local jstate = running and "drying" or "none"
+            emit_changed(device, "drumstate_m", mstate,
+              capabilities.dryerOperatingState.machineState(mstate),
+              device.profile.components.drumstate)
+            emit_changed(device, "drumstate_j", jstate,
+              capabilities.dryerOperatingState.dryerJobState(jstate),
+              device.profile.components.drumstate)
           end
         end
 
@@ -614,8 +641,8 @@ local function device_init(_driver, device)
     safe_poll(device)
   end, "poll_timer")
 
-  local target_prof = (dtype == "washer" and "ge-washer-v8") or
-    (dtype == "dryer" and "ge-dryer-v9") or
+  local target_prof = (dtype == "washer" and "ge-washer-v13") or
+    (dtype == "dryer" and "ge-dryer-v13") or
     (dtype == "fridge" and "ge-fridge-v3") or ("ge-" .. dtype)
 
   local ok, err = pcall(function()

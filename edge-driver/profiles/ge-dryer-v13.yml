@@ -1,7 +1,7 @@
-name: ge-washer-v7
+name: ge-dryer-v13
 components:
   - id: main
-    label: Washer
+    label: Dryer
     capabilities:
       - id: switch
         version: 1
@@ -17,23 +17,24 @@ components:
         version: 1
       - id: yellowdrum27443.minutesRemaining
         version: 1
-      - id: yellowdrum27443.detergentLoads
-        version: 1
       - id: contactSensor
-        version: 1
-      - id: filterStatus
         version: 1
       - id: refresh
         version: 1
     categories:
-      - name: Washer
+      - name: Dryer
   - id: cycleinfo
     label: Active Cycle
     capabilities:
       - id: yellowdrum27443.cycleName
         version: 1
-  - id: tumblecare
-    label: TumbleCare
+  - id: tumble
+    label: Extended Tumble
+    capabilities:
+      - id: switch
+        version: 1
+  - id: dampalert
+    label: Damp Alert
     capabilities:
       - id: switch
         version: 1
@@ -46,7 +47,3 @@ preferences:
     definition:
       stringType: text
       default: ""
-metadata:
-  deviceType: Washer
-  ocfDeviceType: oic.d.washer
-  deviceTypeId: Washer
