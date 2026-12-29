@@ -632,8 +632,8 @@ local function device_init(_driver, device)
     safe_poll(device)
   end, "poll_timer")
 
-  local target_prof = (dtype == "washer" and "ge-washer-v19") or
-    (dtype == "dryer" and "ge-dryer-v18") or
+  local target_prof = (dtype == "washer" and "ge-washer-v20") or
+    (dtype == "dryer" and "ge-dryer-v19") or
     (dtype == "fridge" and "ge-fridge-v3") or ("ge-" .. dtype)
 
   local ok, err = pcall(function()

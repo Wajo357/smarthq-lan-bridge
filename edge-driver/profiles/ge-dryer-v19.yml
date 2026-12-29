@@ -1,7 +1,7 @@
-name: ge-washer-v19
+name: ge-dryer-v19
 components:
   - id: main
-    label: Washer
+    label: Dryer
     capabilities:
       - id: switch
         version: 1
@@ -11,7 +11,9 @@ components:
         version: 1
       - id: yellowdrum27443.cycleStatus
         version: 1
-      - id: yellowdrum27443.tumblecareStatus
+      - id: yellowdrum27443.extendedTumbleStatus
+        version: 1
+      - id: yellowdrum27443.dampAlertStatus
         version: 1
       - id: yellowdrum27443.clothingInside
         version: 1
@@ -21,18 +23,12 @@ components:
         version: 1
       - id: yellowdrum27443.minutesRemaining
         version: 1
-      - id: yellowdrum27443.detergentLoads
-        version: 1
-      - id: yellowdrum27443.detergentTank
-        version: 1
-      - id: yellowdrum27443.washerDosage
-        version: 1
       - id: contactSensor
         version: 1
       - id: refresh
         version: 1
     categories:
-      - name: Washer
+      - name: Dryer
 preferences:
   - name: piIpOverride
     title: Bridge IP Override (Optional)
@@ -43,5 +39,5 @@ preferences:
       stringType: text
       default: ""
 metadata:
-  vid: 959716eb-a302-300c-a907-4b0d3ce35a37
+  vid: 0ea54c50-9d73-3342-a227-8a991d87fbdf
   mnmn: SmartThingsCommunity
