@@ -6,7 +6,7 @@
 - **Consolidated Multi-Component Devices:** One SmartThings device per appliance.
 - **Zero-Config Discovery:** Automatic SSDP discovery + optional static IP override.
 - **Fridge:** Live fridge & freezer temps, setpoints, door sensor, water filter status, Turbo Cool/Freeze, Ice Boost, Ice Maker, and Sabbath Mode.
-- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, built-in **Unloaded Reminder** (`Idle` / `Needs Unloading!`) with automatic `Idle → Active` state pulsing on each repeat interval (`Off (Paused)`, `Every 5/10/15/30/60 min` — adjustable by SmartThings Location Mode), persistent **Clothing Inside** *(empty-drum maintenance cycles such as `Ultra Fresh Vent`, `Smart Vent`, `Basket Clean`, `Tub Clean`, `Self Clean`, and `Drum Clean` do not falsely set `Clothing Inside` to `Yes`)* state sensor (`Yes` after a cycle runs; remains `Yes` even after the display powers off until the door is opened), live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) directly below the On/Off switch, **SmartDispense** remaining loads, **Detergent Tank** (`Full` / `Low` / `Empty`), **SmartDispense Dosage** (`Auto`, `Regular`, `Less`, `Less Minus`, `More`, `More Plus`, `Off`, `Unknown` — selectable in Routines), Extended Tumble, and Remote Start/Stop. *(Note: TumbleCare, Damp Alert, Detergent Tank, and SmartDispense Dosage are read-only in GE's SmartHQ SDK; Extended Tumble requires Python 3.10+ on the Pi.)*
+- **Washer & Dryer:** Cycle status, countdown timer, numeric Minutes Remaining trigger, door sensor, built-in **Unloaded Reminder** (`Idle` / `Needs Unloading!`) with automatic `Idle → Active` state pulsing on each repeat interval (`Off (Paused)`, `Every 5/10/15/30/60 min` — adjustable by SmartThings Location Mode), persistent **Clothing Inside** *(empty-drum maintenance cycles such as `Ultra Fresh Vent`, `Smart Vent`, `Basket Clean`, `Tub Clean`, `Self Clean`, and `Drum Clean` do not falsely set `Clothing Inside` to `Yes`)* state sensor (`Yes` after a cycle runs; remains `Yes` even after the display powers off until the door is opened), live **Remote Start Status** (`Ready (Armed)` or `Not Armed (Press on Machine)`) directly below the On/Off switch, **SmartDispense** remaining loads, **Detergent Tank** (`Full` / `Low` / `Empty`), **SmartDispense Dosage** (`Auto`, `Regular`, `Less`, `Less Minus`, `More`, `More Plus`, `Off`, `Unknown` — selectable in Routines), TumbleCare, Extended Tumble, Damp Alert, and Remote Start/Stop. *(Note: TumbleCare, Extended Tumble, Damp Alert, Detergent Tank, and SmartDispense Dosage are read-only status indicators in GE's SmartHQ SDK.)*
 - **Oven:** Upper & lower cavity temps, cook modes, meat probe temp, and Sabbath Mode.
 
 ## Setup
@@ -74,7 +74,7 @@
 
 ### Dryer (`GE Dryer`)
 
-- **Prevent Wrinkled Dry Clothes:** *If* `GE Dryer → Cycle Status → Finished` **AND** `Clothing Inside` is `Yes` for **15 minutes** → *Then* turn **ON** `GE Dryer → Extended Tumble` and send a reminder to unload the dryer.
+- **Prevent Wrinkled Dry Clothes:** *If* `GE Dryer → Cycle Status → Finished` **AND** `Clothing Inside` is `Yes` for **15 minutes** (and `Extended Tumble` is `Off`) → *Then* send a reminder to unload the dryer *(note: `Extended Tumble` is read-only in GE's SmartHQ SDK, so it reflects whether Extended Tumble was enabled on the dryer's control panel)*.
 
 - **Damp Alert Notification:** Enable `Damp Alert` on the dryer's own panel so you can pull out dress shirts or delicate items before full heat completes.
 

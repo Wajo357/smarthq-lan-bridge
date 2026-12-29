@@ -1,4 +1,4 @@
-name: ge-washer-v15
+name: ge-washer-v19
 components:
   - id: main
     label: Washer
@@ -7,7 +7,11 @@ components:
         version: 1
       - id: yellowdrum27443.remoteStartStatus
         version: 1
+      - id: yellowdrum27443.cycleName
+        version: 1
       - id: yellowdrum27443.cycleStatus
+        version: 1
+      - id: yellowdrum27443.tumblecareStatus
         version: 1
       - id: yellowdrum27443.clothingInside
         version: 1
@@ -29,16 +33,6 @@ components:
         version: 1
     categories:
       - name: Washer
-  - id: cycleinfo
-    label: Active Cycle
-    capabilities:
-      - id: yellowdrum27443.cycleName
-        version: 1
-  - id: tumblecare
-    label: TumbleCare
-    capabilities:
-      - id: switch
-        version: 1
 preferences:
   - name: piIpOverride
     title: Bridge IP Override (Optional)
@@ -48,3 +42,6 @@ preferences:
     definition:
       stringType: text
       default: ""
+metadata:
+  vid: 959716eb-a302-300c-a907-4b0d3ce35a37
+  mnmn: SmartThingsCommunity

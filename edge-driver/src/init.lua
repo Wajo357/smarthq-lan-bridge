@@ -21,6 +21,9 @@ local dosage_cap = capabilities["yellowdrum27443.washerDosage"]
 local fsp_cap = capabilities["yellowdrum27443.freezerTarget"]
 local cname_cap = capabilities["yellowdrum27443.cycleName"]
 local rstart_cap = capabilities["yellowdrum27443.remoteStartStatus"]
+local tcare_cap = capabilities["yellowdrum27443.tumblecareStatus"]
+local damp_cap = capabilities["yellowdrum27443.dampAlertStatus"]
+local xtumble_cap = capabilities["yellowdrum27443.extendedTumbleStatus"]
 
 local status_cap = capabilities["yellowdrum27443.cycleStatus"]
 local clothes_cap = capabilities["yellowdrum27443.clothingInside"]
@@ -323,7 +326,7 @@ local function poll_device(device)
       elseif dtype == "washer" or dtype == "dryer" then
 
         local st = tostring(data.state or "Off")
-        local running = (st == "Run" or st == "Running" or st == "Delay Run")
+        local running = (st == "Run" or st == "Running")
         local paused = (st == "Pause" or st == "Paused" or st == "Delay Paused")
         local finished = data.end_of_cycle or st == "Finished"
         emit_changed(device, "main_switch", running and "on" or "off",
@@ -349,10 +352,7 @@ local function poll_device(device)
         local rs_txt = data.remote_start and "Ready (Armed)" or "Not Armed (Press on Machine)"
         emit_changed(device, "remote_start", rs_txt, rstart_cap.remoteStart(rs_txt))
 
-        if device.profile.components.cycleinfo then
-          emit_changed(device, "cycle_name", cycle_label, cname_cap.cycleName(cycle_label),
-            device.profile.components.cycleinfo)
-        end
+        emit_changed(device, "cycle_name_v2", cycle_label, cname_cap.cycleName(cycle_label))
 
         local has_clothes = device:get_field("clothes_inside") or false
         if running then
@@ -395,11 +395,8 @@ local function poll_device(device)
           local dose_label = tostring(data.dosage or "Unknown")
           emit_changed(device, "dosage", dose_label, dosage_cap.dosage(dose_label))
 
-          if device.profile.components.tumblecare then
-            emit_changed(device, "tumblecare", data.tumblecare and "on" or "off",
-              data.tumblecare and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
-              device.profile.components.tumblecare)
-          end
+          local tc_val = data.tumblecare and "On" or "Off"
+          emit_changed(device, "tumblecare_v2", tc_val, tcare_cap.tumbleCare(tc_val))
           if device.profile.components.drumlight then
             emit_changed(device, "drumlight", data.interior_light and "on" or "off",
               data.interior_light and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
@@ -416,17 +413,11 @@ local function poll_device(device)
               device.profile.components.drumstate)
           end
         else
-          if device.profile.components.tumble then
-            emit_changed(device, "tumble", data.tumble and "on" or "off",
-              data.tumble and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
-              device.profile.components.tumble)
-          end
+          local xt_val = data.tumble and "On" or "Off"
+          emit_changed(device, "xtumble_v2", xt_val, xtumble_cap.extendedTumble(xt_val))
 
-          if device.profile.components.dampalert then
-            emit_changed(device, "dampalert", data.damp_alert and "on" or "off",
-              data.damp_alert and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
-              device.profile.components.dampalert)
-          end
+          local da_val = data.damp_alert and "On" or "Off"
+          emit_changed(device, "dampalert_v2", da_val, damp_cap.dampAlert(da_val))
           if device.profile.components.drumlight then
             emit_changed(device, "drumlight", data.interior_light and "on" or "off",
               data.interior_light and capabilities.switch.switch.on() or capabilities.switch.switch.off(),
@@ -545,19 +536,15 @@ local function handle_switch(_driver, device, command)
     local code = send_request("POST", path, device)
 
     if code == 200 then
-
-      local ev = (state == "on") and capabilities.switch.switch.on() or capabilities.switch.switch.off()
-
-      if comp == "main" then device:emit_event(ev)
-
-      else device:emit_component_event(device.profile.components[comp], ev) end
-
+      for _, delay in ipairs({3, 7}) do
+        device.thread:call_with_delay(delay, function()
+          device:set_field("last_event_main_switch", nil)
+          safe_poll(device)
+        end)
+      end
     else
-
-      -- The command was refused, so show the real state again.
-
-        safe_poll(device)
-
+      device:set_field("last_event_main_switch", nil)
+      safe_poll(device)
     end
 
   end
@@ -645,8 +632,8 @@ local function device_init(_driver, device)
     safe_poll(device)
   end, "poll_timer")
 
-  local target_prof = (dtype == "washer" and "ge-washer-v15") or
-    (dtype == "dryer" and "ge-dryer-v13") or
+  local target_prof = (dtype == "washer" and "ge-washer-v19") or
+    (dtype == "dryer" and "ge-dryer-v18") or
     (dtype == "fridge" and "ge-fridge-v3") or ("ge-" .. dtype)
 
   local ok, err = pcall(function()
@@ -703,6 +690,9 @@ local ge_driver = Driver("ge-smarthq-lan", {
 
       [capabilities.refresh.commands.refresh.NAME] = function(_driver, device)
         device:set_field("rem_initialized", false)
+        for _, k in ipairs({"main_switch","door","minutes","cycle_status","remote_start","cycle_name_v2","clothes","reminder_interval","reminder","detergent_loads","tank_status","dosage","tumblecare_v2","xtumble_v2","dampalert_v2"}) do
+          device:set_field("last_event_" .. k, nil)
+        end
         safe_poll(device)
       end,
 

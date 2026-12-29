@@ -336,13 +336,12 @@ def washer_tumblecare(state):
 @control
 def dryer_tumble(state):
     dev = get_device("dryer")
-    if not is_on(state):
-        return send(dev, ErdCode.LAUNDRY_DRYER_EXTENDED_TUMBLE_OPTION_SELECTION, ErdTumbleStatus.DISABLE)
-    send(dev, ErdCode.LAUNDRY_DRYER_EXTENDED_TUMBLE_OPTION_SELECTION, ErdTumbleStatus.ENABLE)
-    if laundry_state(dev._property_cache) in ("Run", "Delay Run"):
-        return "OK", 200  # the option applies when the current cycle ends
-    return send(dev, ErdCode.LAUNDRY_DRYER_REMOTE_START_EXTENDED_TUMBLE,
-                ErdRemoteStartExtendedTumble.START_EXTENDED_TUMBLE)
+    cmd = (
+        ErdRemoteStartExtendedTumble.START_EXTENDED_TUMBLE
+        if is_on(state)
+        else ErdRemoteStartExtendedTumble.STOP_EXTENDED_TUMBLE
+    )
+    return send(dev, ErdCode.LAUNDRY_DRYER_REMOTE_START_EXTENDED_TUMBLE, cmd)
 
 
 @app.route("/dryer/dampalert/<state>", methods=["POST"])
@@ -401,7 +400,7 @@ def washer_dryer_state(cache):
         "seconds_remaining": seconds,
         "completion_time": finish.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "end_of_cycle": bool(cache.get(ErdCode.LAUNDRY_END_OF_CYCLE)),
-        "remote_start": bool(cache.get(ErdCode.LAUNDRY_REMOTE_STATUS)),
+        "remote_start": bool(cache.get(ErdCode.LAUNDRY_REMOTE_STATUS)) and laundry_state(cache) in ("Delay Run",),
             "door": enum_name(cache.get(ErdCode.LAUNDRY_DOOR), "CLOSED"),
         "tumblecare": bool(cache.get(ErdCode.LAUNDRY_WASHER_TUMBLECARE)),
         "loads_left": -1 if loads_left is None else loads_left,

@@ -1,4 +1,4 @@
-name: ge-dryer-v13
+name: ge-dryer-v18
 components:
   - id: main
     label: Dryer
@@ -7,7 +7,13 @@ components:
         version: 1
       - id: yellowdrum27443.remoteStartStatus
         version: 1
+      - id: yellowdrum27443.cycleName
+        version: 1
       - id: yellowdrum27443.cycleStatus
+        version: 1
+      - id: yellowdrum27443.extendedTumbleStatus
+        version: 1
+      - id: yellowdrum27443.dampAlertStatus
         version: 1
       - id: yellowdrum27443.clothingInside
         version: 1
@@ -23,21 +29,6 @@ components:
         version: 1
     categories:
       - name: Dryer
-  - id: cycleinfo
-    label: Active Cycle
-    capabilities:
-      - id: yellowdrum27443.cycleName
-        version: 1
-  - id: tumble
-    label: Extended Tumble
-    capabilities:
-      - id: switch
-        version: 1
-  - id: dampalert
-    label: Damp Alert
-    capabilities:
-      - id: switch
-        version: 1
 preferences:
   - name: piIpOverride
     title: Bridge IP Override (Optional)
@@ -47,3 +38,6 @@ preferences:
     definition:
       stringType: text
       default: ""
+metadata:
+  vid: 9a0f22f5-83b9-3ee2-b892-f0d02ec9431d
+  mnmn: SmartThingsCommunity
